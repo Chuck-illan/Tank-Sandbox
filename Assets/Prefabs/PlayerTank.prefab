@@ -48,6 +48,9 @@ GameObject:
   - component: {fileID: 5327595096450066719}
   - component: {fileID: 6956400060569825691}
   - component: {fileID: 3406096617944689205}
+  - component: {fileID: 8533275523608082835}
+  - component: {fileID: 90909747391114727}
+  - component: {fileID: 7737555469537951786}
   m_Layer: 0
   m_Name: PlayerTank
   m_TagString: Untagged
@@ -219,6 +222,7 @@ MonoBehaviour:
   _fireMount: {fileID: 3303140040059421325}
   _input: {fileID: 100763053096240270}
   _stats: {fileID: 11400000, guid: f6dc0f7f0387b0d4996c4a13bededb6f, type: 2}
+  _turnRateFallback: 180
 --- !u!114 &3406096617944689205
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -238,6 +242,51 @@ MonoBehaviour:
   _terrain: {fileID: 1124461835647090407}
   _health: {fileID: 6569227373018712034}
   _networkId: -1
+--- !u!114 &8533275523608082835
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3306400942752041212}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 91c93ae1e84c80544b9d4ca71192d545, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.Combat.FactionMember
+  _faction: 0
+--- !u!114 &90909747391114727
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3306400942752041212}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: be03c269aad6fe347b75cabfea8dd3c7, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.Combat.WeaponController
+  _weapon: {fileID: 11400000, guid: efe17014f96b979419448d1b9a389359, type: 2}
+  _fireMount: {fileID: 3303140040059421325}
+  _firerBody: {fileID: 5837111108492550164}
+  _friendlyFire: 0
+--- !u!114 &7737555469537951786
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3306400942752041212}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 225fb2cc00d81414585c483dac4c2a8f, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.Combat.PlayerWeaponBinding
+  _input: {fileID: 100763053096240270}
+  _turret: {fileID: 6956400060569825691}
+  _weapon: {fileID: 90909747391114727}
+  _faction: {fileID: 8533275523608082835}
 --- !u!1 &6286211176590254423
 GameObject:
   m_ObjectHideFlags: 0
