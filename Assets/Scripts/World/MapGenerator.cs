@@ -24,6 +24,11 @@ namespace TankSandbox.World
         [SerializeField] private bool _overrideSeed = false;
         [SerializeField] private int _seedOverride = 0;
 
+        [Tooltip("Generate the map automatically when entering Play mode. Required because " +
+                 "WorldManager's per-cell data layers are not serialised — they must be rebuilt " +
+                 "at runtime before terrain queries (and spawning) work.")]
+        [SerializeField] private bool _generateOnStart = true;
+
         // Working buffers (cell-indexed). Rebuilt each generation.
         private BlockDefinition[,] _terrain;
         private BlockDefinition[,] _obstacle;
@@ -33,6 +38,13 @@ namespace TankSandbox.World
         public MapData LastResult => _lastResult;
 
         private WorldManager World => _worldManager != null ? _worldManager : WorldManager.Instance;
+
+        private void Start()
+        {
+            // Play-mode only: rebuild the world so terrain queries and the player spawn have data.
+            if (_generateOnStart && Application.isPlaying)
+                Generate();
+        }
 
         /// <summary>Generates a map and writes it into WorldManager. Safe to call from the editor.</summary>
         [ContextMenu("Generate Map")]
