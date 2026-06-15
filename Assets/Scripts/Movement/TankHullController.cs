@@ -2,9 +2,14 @@
 /// Physics-based hull movement for a top-down tank. In FixedUpdate it rotates the hull from steer
 /// input and drives forward/reverse thrust along the hull's facing (+Y / transform.up), all scaled
 /// by the current terrain multipliers from TerrainEffector. Traction blends velocity toward the
-/// facing direction so low-traction terrain (water/ice) produces slide. Impassable cells are
-/// blocked in code via WorldManager.IsPassable (terrain has no physics colliders) using a
-/// per-axis probe so the tank can still slide along walls. Uses Rigidbody2D only — no Transform moves.
+/// facing direction so low-traction terrain produces slide.
+///
+/// Collision split (post-stabilization): solid/breakable OBSTACLES are handled by the Obstacle
+/// Tilemap's CompositeCollider2D (real physics), so this controller no longer code-blocks them.
+/// Only impassable TERRAIN (water — which has no collider) is constrained here, and as a SLIDE:
+/// the velocity component pointing into the water is removed (projected onto the boundary tangent)
+/// so the tank glides along the edge instead of jamming, and reversing out always works.
+/// Uses Rigidbody2D only — no Transform moves.
 /// </summary>
 using UnityEngine;
 using TankSandbox.Entities;
@@ -75,32 +80,42 @@ namespace TankSandbox.Movement
             float tractionRate = Mathf.Clamp01(_stats.baseTraction * tractionMult * dt);
             Vector2 newVel = Vector2.Lerp(_rb.linearVelocity, alignedVel, tractionRate);
 
-            // ── Impassability: block movement into impassable cells (per axis for wall sliding). ──
-            newVel = BlockImpassable(newVel, dt);
+            // ── Impassable terrain (water): slide along the edge, never jam. ──
+            newVel = SlideAlongImpassableTerrain(newVel);
 
             _rb.linearVelocity = newVel;
         }
 
         /// <summary>
-        /// Zeroes a velocity axis if moving along it would enter an impassable cell. Probing each
-        /// axis independently lets the tank slide along a wall instead of sticking to it.
+        /// Removes only the velocity component heading INTO impassable terrain (water), projecting it
+        /// onto the boundary tangent so the tank slides along the edge. Movement AWAY from the water is
+        /// never constrained, so the tank can always reverse out. As a safety valve, if the tank is
+        /// somehow already standing on impassable terrain, the constraint is disabled entirely so it can
+        /// always drive free. Obstacles are intentionally NOT handled here — the composite collider does.
         /// </summary>
-        private Vector2 BlockImpassable(Vector2 vel, float dt)
+        private Vector2 SlideAlongImpassableTerrain(Vector2 vel)
         {
             var world = WorldManager.Instance;
             if (world == null) return vel;
 
             Vector2 pos = _rb.position;
 
-            if (Mathf.Abs(vel.x) > 0.001f)
+            // Safety: never trap the tank if it ends up on water due to a bug — let it drive out.
+            if (world.GetTerrainAt(pos).isImpassableToGround) return vel;
+
+            // Build an outward normal from whichever sides we're driving into are water.
+            Vector2 normal = Vector2.zero;
+            if (vel.x > 0.001f && world.GetTerrainAt(pos + new Vector2(_probeDistance, 0f)).isImpassableToGround) normal.x -= 1f;
+            else if (vel.x < -0.001f && world.GetTerrainAt(pos + new Vector2(-_probeDistance, 0f)).isImpassableToGround) normal.x += 1f;
+
+            if (vel.y > 0.001f && world.GetTerrainAt(pos + new Vector2(0f, _probeDistance)).isImpassableToGround) normal.y -= 1f;
+            else if (vel.y < -0.001f && world.GetTerrainAt(pos + new Vector2(0f, -_probeDistance)).isImpassableToGround) normal.y += 1f;
+
+            if (normal != Vector2.zero)
             {
-                Vector2 probe = pos + new Vector2(Mathf.Sign(vel.x) * _probeDistance, 0f);
-                if (!world.IsPassable(probe)) vel.x = 0f;
-            }
-            if (Mathf.Abs(vel.y) > 0.001f)
-            {
-                Vector2 probe = pos + new Vector2(0f, Mathf.Sign(vel.y) * _probeDistance);
-                if (!world.IsPassable(probe)) vel.y = 0f;
+                normal.Normalize();
+                float into = Vector2.Dot(vel, normal);
+                if (into < 0f) vel -= into * normal; // strip only the inward (into-water) component
             }
             return vel;
         }

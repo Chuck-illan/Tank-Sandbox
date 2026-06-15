@@ -25,9 +25,33 @@ namespace TankSandbox.World
         [Tooltip("Perlin sample scale. Smaller = larger, smoother terrain patches.")]
         public float terrainNoiseScale = 0.08f;
 
-        [Tooltip("Ascending thresholds (0-1) mapping a noise value to an index in a zone's terrain " +
-                 "palette. With N palette entries, provide N-1 thresholds. Empty = even split.")]
+        [Tooltip("Ascending thresholds (0-1) mapping a noise value to an index in a zone's PASSABLE " +
+                 "terrain palette. With N passable entries, provide N-1 thresholds. Empty = even split.")]
         public List<float> terrainBandThresholds = new List<float>();
+
+        [Tooltip("Majority-smoothing passes applied to ground terrain to remove single-cell speckle.")]
+        public int terrainSmoothingIterations = 2;
+
+        [Header("Cellular Automata (obstacles + water)")]
+        [Tooltip("Smoothing iterations. More = smoother, more coherent masses (classic caves ~4-5).")]
+        public int caIterations = 5;
+        [Tooltip("An OPEN cell becomes solid when it has at least this many solid 8-neighbours.")]
+        public int caBirthLimit = 5;
+        [Tooltip("A SOLID cell stays solid when it has at least this many solid 8-neighbours " +
+                 "(so it opens up at <= caSurvivalLimit-1).")]
+        public int caSurvivalLimit = 4;
+
+        [Tooltip("Initial obstacle fill chance at a zone's minimum obstacleDensity.")]
+        [Range(0f, 1f)] public float caObstacleFillMin = 0.42f;
+        [Tooltip("Initial obstacle fill chance at a zone's maximum obstacleDensity (1.0).")]
+        [Range(0f, 1f)] public float caObstacleFillMax = 0.52f;
+        [Tooltip("Obstacle regions smaller than this (in cells) are removed — kills lonely blocks.")]
+        public int minObstacleClusterSize = 3;
+
+        [Tooltip("Initial water fill chance in zones whose palette contains an impassable terrain.")]
+        [Range(0f, 1f)] public float caWaterFill = 0.30f;
+        [Tooltip("Water regions smaller than this are removed — no single-tile puddles.")]
+        public int minWaterClusterSize = 5;
 
         [Header("Border")]
         [Tooltip("Indestructible block forming the map perimeter.")]

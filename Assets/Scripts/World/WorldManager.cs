@@ -28,9 +28,19 @@ namespace TankSandbox.World
         [Header("Data")]
         [SerializeField] private BlockRegistry _blockRegistry;
 
+        [Header("Collision")]
+        [Tooltip("CompositeCollider2D on the Obstacle Tilemap. Regenerated (batched, once per physics " +
+                 "step) whenever obstacle tiles change so destroyed walls stop blocking and no invisible " +
+                 "colliders linger. Optional — left null, obstacle collision simply isn't refreshed here.")]
+        [SerializeField] private CompositeCollider2D _obstacleComposite;
+
         // Parallel data layers — kept in lockstep with the tilemaps.
         private readonly Dictionary<Vector3Int, float> _blockHealth = new Dictionary<Vector3Int, float>();
         private readonly Dictionary<Vector3Int, string> _cellToBlockId = new Dictionary<Vector3Int, string>();
+
+        // Set whenever the obstacle layer changes; the composite is regenerated once on the next
+        // physics step rather than per-tile, so heavy fire / map generation doesn't thrash geometry.
+        private bool _collisionDirty;
 
         public Grid Grid => _grid;
         public BlockRegistry Registry => _blockRegistry;
@@ -41,7 +51,48 @@ namespace TankSandbox.World
         {
             base.Awake();
             if (_blockRegistry != null) _blockRegistry.Initialize();
+            EnsureObstacleCollider();
         }
+
+        /// <summary>
+        /// Guarantees the Obstacle Tilemap has the merged-collision stack at runtime
+        /// (Rigidbody2D Static + TilemapCollider2D composite-merge + CompositeCollider2D polygons),
+        /// so walls collide even if the editor setup tool was never run. Idempotent; play mode only.
+        /// </summary>
+        private void EnsureObstacleCollider()
+        {
+            if (!Application.isPlaying || _obstacleTilemap == null) return;
+            var go = _obstacleTilemap.gameObject;
+
+            var rb = go.GetComponent<Rigidbody2D>();
+            if (rb == null) rb = go.AddComponent<Rigidbody2D>();
+            rb.bodyType = RigidbodyType2D.Static;
+
+            var tilemapCollider = go.GetComponent<TilemapCollider2D>();
+            if (tilemapCollider == null) tilemapCollider = go.AddComponent<TilemapCollider2D>();
+            tilemapCollider.compositeOperation = Collider2D.CompositeOperation.Merge;
+
+            if (_obstacleComposite == null) _obstacleComposite = go.GetComponent<CompositeCollider2D>();
+            if (_obstacleComposite == null) _obstacleComposite = go.AddComponent<CompositeCollider2D>();
+            _obstacleComposite.geometryType = CompositeCollider2D.GeometryType.Polygons;
+        }
+
+        private void FixedUpdate()
+        {
+            // Batched composite regeneration: collapse many tile edits in a frame into one rebuild.
+            if (_collisionDirty && _obstacleComposite != null)
+            {
+                _obstacleComposite.GenerateGeometry();
+                _collisionDirty = false;
+            }
+            else if (_collisionDirty)
+            {
+                _collisionDirty = false; // nothing to regenerate; clear the flag
+            }
+        }
+
+        /// <summary>Flags the obstacle composite collider for regeneration on the next physics step.</summary>
+        public void MarkCollisionDirty() => _collisionDirty = true;
 
         /// <summary>Assigns the scene references. Used by the editor setup tool / generator.</summary>
         public void Configure(Grid grid, Tilemap terrain, Tilemap obstacles, BlockRegistry registry)
@@ -51,6 +102,7 @@ namespace TankSandbox.World
             _obstacleTilemap = obstacles;
             _blockRegistry = registry;
             if (_blockRegistry != null) _blockRegistry.Initialize();
+            EnsureObstacleCollider();
         }
 
         // ── Coordinate conversion ─────────────────────────────────────────────
@@ -107,6 +159,7 @@ namespace TankSandbox.World
         {
             if (block == null) { RemoveCell(cell); return; }
 
+            _collisionDirty = true; // obstacle layer may change on either branch below
             _cellToBlockId[cell] = block.blockId;
 
             if (block.category == BlockCategory.Terrain)
@@ -175,6 +228,7 @@ namespace TankSandbox.World
             if (_obstacleTilemap != null) _obstacleTilemap.ClearAllTiles();
             _blockHealth.Clear();
             _cellToBlockId.Clear();
+            _collisionDirty = true;
         }
 
         // ── Internals ─────────────────────────────────────────────────────────
@@ -185,6 +239,7 @@ namespace TankSandbox.World
             SetTile(_obstacleTilemap, cell, null);
             _blockHealth.Remove(cell);
             _cellToBlockId.Remove(cell);
+            _collisionDirty = true;
         }
 
         private static void SetTile(Tilemap map, Vector3Int cell, TileBase tile)

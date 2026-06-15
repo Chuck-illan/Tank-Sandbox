@@ -100,7 +100,7 @@ namespace TankSandbox.Movement
 
             float tractionRate = Mathf.Clamp01(_stats.baseTraction * tractionMult * dt);
             Vector2 newVel = Vector2.Lerp(_rb.linearVelocity, alignedVel, tractionRate);
-            newVel = BlockImpassable(newVel);
+            newVel = SlideAlongImpassableTerrain(newVel);
 
             _rb.linearVelocity = newVel;
         }
@@ -124,21 +124,31 @@ namespace TankSandbox.Movement
             return desired.Rotate(90f); // fully boxed in — turn hard
         }
 
-        private Vector2 BlockImpassable(Vector2 vel)
+        /// <summary>
+        /// Slides along impassable terrain (water) by removing only the inward velocity component,
+        /// matching TankHullController. Obstacles are handled by the composite collider, not here; the
+        /// safety check disables the constraint if the hull is already on water so it can always escape.
+        /// </summary>
+        private Vector2 SlideAlongImpassableTerrain(Vector2 vel)
         {
             var world = WorldManager.Instance;
             if (world == null) return vel;
 
             Vector2 pos = _rb.position;
-            if (Mathf.Abs(vel.x) > 0.001f)
+            if (world.GetTerrainAt(pos).isImpassableToGround) return vel;
+
+            Vector2 normal = Vector2.zero;
+            if (vel.x > 0.001f && world.GetTerrainAt(pos + new Vector2(_probeDistance, 0f)).isImpassableToGround) normal.x -= 1f;
+            else if (vel.x < -0.001f && world.GetTerrainAt(pos + new Vector2(-_probeDistance, 0f)).isImpassableToGround) normal.x += 1f;
+
+            if (vel.y > 0.001f && world.GetTerrainAt(pos + new Vector2(0f, _probeDistance)).isImpassableToGround) normal.y -= 1f;
+            else if (vel.y < -0.001f && world.GetTerrainAt(pos + new Vector2(0f, -_probeDistance)).isImpassableToGround) normal.y += 1f;
+
+            if (normal != Vector2.zero)
             {
-                Vector2 probe = pos + new Vector2(Mathf.Sign(vel.x) * _probeDistance, 0f);
-                if (!world.IsPassable(probe)) vel.x = 0f;
-            }
-            if (Mathf.Abs(vel.y) > 0.001f)
-            {
-                Vector2 probe = pos + new Vector2(0f, Mathf.Sign(vel.y) * _probeDistance);
-                if (!world.IsPassable(probe)) vel.y = 0f;
+                normal.Normalize();
+                float into = Vector2.Dot(vel, normal);
+                if (into < 0f) vel -= into * normal;
             }
             return vel;
         }
