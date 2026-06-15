@@ -67,41 +67,17 @@ namespace TankSandbox.Editor
             { indestructible, brick, grass, mud, sand, water };
             EditorUtility.SetDirty(registry);
 
-            // 5) Map config with three zones.
+            // 5) Map config — terrain-aware worldgen schema (biomes + difficulty, no fixed zones).
             var config = LoadOrCreate<MapGenerationConfig>($"{LevelsDir}/DefaultMap.asset");
             config.width = 96;
             config.height = 96;
             config.seed = 12345;
             config.terrainNoiseScale = 0.08f;
-            config.terrainBandThresholds = new List<float>(); // even split across each palette
             config.borderBlock = indestructible;
-            config.zones = new List<ZoneDefinition>
-            {
-                new ZoneDefinition
-                {
-                    zoneName = "Field", zoneType = ZoneType.OpenField,
-                    bounds = new RectInt(1, 1, 94, 50),
-                    terrainPalette = new List<BlockDefinition> { grass, sand, mud },
-                    obstaclePalette = new List<BlockDefinition> { brick, indestructible },
-                    obstacleDensity = 0.08f
-                },
-                new ZoneDefinition
-                {
-                    zoneName = "Canyon", zoneType = ZoneType.Canyon,
-                    bounds = new RectInt(1, 51, 45, 44),
-                    terrainPalette = new List<BlockDefinition> { sand, mud, water },
-                    obstaclePalette = new List<BlockDefinition> { indestructible, brick },
-                    obstacleDensity = 0.18f
-                },
-                new ZoneDefinition
-                {
-                    zoneName = "Enemy Base", zoneType = ZoneType.EnemyBase,
-                    bounds = new RectInt(50, 55, 45, 40),
-                    terrainPalette = new List<BlockDefinition> { grass, sand },
-                    obstaclePalette = new List<BlockDefinition> { brick, indestructible },
-                    obstacleDensity = 0.12f
-                }
-            };
+
+            var biomes = WorldGenSetupTool.CreateBiomes(grass, mud, sand, water, brick, indestructible);
+            var difficulty = WorldGenSetupTool.CreateDifficultyProfile();
+            WorldGenSetupTool.ConfigureForWorldGen(config, biomes, difficulty, indestructible);
             EditorUtility.SetDirty(config);
 
             AssetDatabase.SaveAssets();

@@ -1,7 +1,9 @@
 /// <summary>
-/// TEMPORARY test harness: on MapGeneratedEvent, scatters a few enemy tanks and turret structures
-/// near the objective (EnemyBase) so combat is playable right now. Finds passable cells via
-/// WorldManager.IsPassable. Replaced by a proper WaveSpawner in Stage 5 — do not build features on it.
+/// TEMPORARY test harness: on MapGeneratedEvent, spawns enemy tanks and turret structures at the
+/// STRATEGIC placement positions computed by MapGenerator (MapData.EnemySpawnPositions /
+/// TurretPositions) so the terrain-aware placement is visible and playable. Reads MapData via a wired
+/// MapGenerator reference (a deliberate temporary coupling for the test harness). Replaced by a proper
+/// WaveSpawner in Stage 5 — do not build features on this.
 /// </summary>
 using System.Collections.Generic;
 using UnityEngine;
@@ -15,10 +17,8 @@ namespace TankSandbox.GameFlow
     {
         [SerializeField] private GameObject _enemyTankPrefab;
         [SerializeField] private GameObject _turretPrefab;
-        [SerializeField] private int _enemyTankCount = 3;
-        [SerializeField] private int _turretCount = 2;
-        [Tooltip("Scatter radius (world units) around the objective point.")]
-        [SerializeField] private float _scatterRadius = 8f;
+        [Tooltip("Temporary coupling: read placement output from this generator's LastResult.")]
+        [SerializeField] private MapGenerator _mapGenerator;
 
         private readonly List<GameObject> _spawned = new List<GameObject>();
 
@@ -29,31 +29,21 @@ namespace TankSandbox.GameFlow
         {
             ClearSpawned();
 
-            for (int i = 0; i < _enemyTankCount; i++)
-                SpawnAt(_enemyTankPrefab, e.ObjectivePoint);
+            MapData map = _mapGenerator != null ? _mapGenerator.LastResult : null;
+            if (map == null)
+            {
+                Debug.LogWarning("[EnemyTestSpawner] No MapData available (assign the MapGenerator reference).");
+                return;
+            }
 
-            for (int i = 0; i < _turretCount; i++)
-                SpawnAt(_turretPrefab, e.ObjectivePoint);
+            foreach (var pos in map.EnemySpawnPositions) Spawn(_enemyTankPrefab, pos);
+            foreach (var pos in map.TurretPositions) Spawn(_turretPrefab, pos);
         }
 
-        private void SpawnAt(GameObject prefab, Vector2 center)
+        private void Spawn(GameObject prefab, Vector2 pos)
         {
             if (prefab == null) return;
-            Vector2 pos = FindPassableNear(center);
-            var instance = Instantiate(prefab, new Vector3(pos.x, pos.y, 0f), Quaternion.identity);
-            _spawned.Add(instance);
-        }
-
-        private Vector2 FindPassableNear(Vector2 center)
-        {
-            var world = WorldManager.Instance;
-            for (int attempt = 0; attempt < 24; attempt++)
-            {
-                Vector2 candidate = center + Random.insideUnitCircle * _scatterRadius;
-                if (world == null || world.IsPassable(candidate))
-                    return candidate;
-            }
-            return center;
+            _spawned.Add(Instantiate(prefab, new Vector3(pos.x, pos.y, 0f), Quaternion.identity));
         }
 
         private void ClearSpawned()

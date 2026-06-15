@@ -1,6 +1,8 @@
 /// <summary>
-/// Authored recipe for a procedurally generated map. Everything the generator needs lives here
-/// so maps are fully data-driven and reproducible: same config + same seed = identical map.
+/// Authored recipe for a procedurally generated map. Terrain-aware worldgen pass: the hardcoded zone
+/// rectangles and per-zone palettes are GONE — terrain composition now comes from a seed-selected
+/// BiomeDefinition, and placement comes from tactical analysis + a DifficultyProfile. Everything stays
+/// data-driven and reproducible: same config + same seed = identical map.
 /// </summary>
 using System.Collections.Generic;
 using UnityEngine;
@@ -18,40 +20,45 @@ namespace TankSandbox.World
         [Tooltip("Fixed seed for reproducible maps. Use the same value to regenerate identically.")]
         public int seed = 12345;
 
-        [Header("Zones")]
-        public List<ZoneDefinition> zones = new List<ZoneDefinition>();
+        [Header("Biome (replaces hardcoded palette)")]
+        [Tooltip("Candidate biomes; one is chosen deterministically per seed.")]
+        public List<BiomeDefinition> biomes = new List<BiomeDefinition>();
+        [Tooltip("If set, always use this biome (testing). Overrides seed selection.")]
+        public BiomeDefinition forcedBiome;
+
+        [Header("Difficulty (stub source — Stage 5's LevelController will drive this)")]
+        [Range(0f, 1f)]
+        [Tooltip("Scales strategic placement/fortification. TODO (Stage 5): set per level via " +
+                 "MapGenerator.Generate(seed, difficulty).")]
+        public float difficulty = 0.5f;
+        public DifficultyProfile difficultyProfile;
 
         [Header("Terrain Noise")]
         [Tooltip("Perlin sample scale. Smaller = larger, smoother terrain patches.")]
         public float terrainNoiseScale = 0.08f;
-
-        [Tooltip("Ascending thresholds (0-1) mapping a noise value to an index in a zone's PASSABLE " +
-                 "terrain palette. With N passable entries, provide N-1 thresholds. Empty = even split.")]
-        public List<float> terrainBandThresholds = new List<float>();
-
         [Tooltip("Majority-smoothing passes applied to ground terrain to remove single-cell speckle.")]
         public int terrainSmoothingIterations = 2;
 
         [Header("Cellular Automata (obstacles + water)")]
-        [Tooltip("Smoothing iterations. More = smoother, more coherent masses (classic caves ~4-5).")]
         public int caIterations = 5;
         [Tooltip("An OPEN cell becomes solid when it has at least this many solid 8-neighbours.")]
         public int caBirthLimit = 5;
-        [Tooltip("A SOLID cell stays solid when it has at least this many solid 8-neighbours " +
-                 "(so it opens up at <= caSurvivalLimit-1).")]
+        [Tooltip("A SOLID cell stays solid at >= this many solid 8-neighbours.")]
         public int caSurvivalLimit = 4;
 
-        [Tooltip("Initial obstacle fill chance at a zone's minimum obstacleDensity.")]
+        [Tooltip("Obstacle initial-fill chance at biome obstacleDensity 0.")]
         [Range(0f, 1f)] public float caObstacleFillMin = 0.42f;
-        [Tooltip("Initial obstacle fill chance at a zone's maximum obstacleDensity (1.0).")]
+        [Tooltip("Obstacle initial-fill chance at biome obstacleDensity 1.")]
         [Range(0f, 1f)] public float caObstacleFillMax = 0.52f;
-        [Tooltip("Obstacle regions smaller than this (in cells) are removed — kills lonely blocks.")]
+        [Tooltip("Obstacle regions smaller than this (cells) are removed — kills lonely blocks.")]
         public int minObstacleClusterSize = 3;
-
-        [Tooltip("Initial water fill chance in zones whose palette contains an impassable terrain.")]
-        [Range(0f, 1f)] public float caWaterFill = 0.30f;
         [Tooltip("Water regions smaller than this are removed — no single-tile puddles.")]
         public int minWaterClusterSize = 5;
+
+        [Header("Tactical Analysis Radii (cells)")]
+        public int defensibilityRadius = 4;
+        public int chokepointRadius = 3;
+        public int coverRadius = 3;
 
         [Header("Border")]
         [Tooltip("Indestructible block forming the map perimeter.")]
