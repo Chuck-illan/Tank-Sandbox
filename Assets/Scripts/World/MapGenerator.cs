@@ -321,10 +321,35 @@ namespace TankSandbox.World
                     }
                     else if (waterMap[x, y] && biome.waterBlock != null)
                     {
-                        _terrain[x, y] = biome.waterBlock;
+                        _terrain[x, y] = ClassifyWaterBlock(x, y, w, h, waterMap, obstacleMap, biome);
                     }
                 }
         }
+
+        /// <summary>
+        /// Re-types an already-water cell into shallow (ring) vs deep (interior) as a pure post-process on
+        /// the finished masks — water cells touching any non-water 4-neighbour (incl. the map edge or an
+        /// obstacle-overridden cell) become shallow, the rest deep. Consumes ZERO RNG, so every existing
+        /// seed keeps an identical land + obstacle layout; only the water cells' tier changes. Falls back
+        /// to all-deep when the biome has no shallow block (v0.6 behaviour).
+        /// </summary>
+        private static BlockDefinition ClassifyWaterBlock(int x, int y, int w, int h,
+            bool[,] waterMap, bool[,] obstacleMap, BiomeDefinition biome)
+        {
+            if (biome.shallowWaterBlock == null) return biome.waterBlock;
+
+            if (!IsWaterMaskCell(x + 1, y, w, h, waterMap, obstacleMap) ||
+                !IsWaterMaskCell(x - 1, y, w, h, waterMap, obstacleMap) ||
+                !IsWaterMaskCell(x, y + 1, w, h, waterMap, obstacleMap) ||
+                !IsWaterMaskCell(x, y - 1, w, h, waterMap, obstacleMap))
+                return biome.shallowWaterBlock; // ring
+
+            return biome.waterBlock; // deep interior
+        }
+
+        /// <summary>True if the cell ends up as painted water (interior, in the water mask, not overridden by an obstacle).</summary>
+        private static bool IsWaterMaskCell(int x, int y, int w, int h, bool[,] waterMap, bool[,] obstacleMap)
+            => x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && waterMap[x, y] && !obstacleMap[x, y];
 
         private void RecomputePassable(int w, int h)
         {
