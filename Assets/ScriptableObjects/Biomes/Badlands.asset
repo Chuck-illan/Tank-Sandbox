@@ -19,9 +19,10 @@ MonoBehaviour:
     weight: 1
   - terrain: {fileID: 11400000, guid: af6e8874e569dea429915443f51df2b5, type: 2}
     weight: 0.35
-  waterAmount: 0.12
+  waterAmount: 0.1
   waterBlock: {fileID: 11400000, guid: d21572bbad2865c49838ae0e9804a45e, type: 2}
   shallowWaterBlock: {fileID: 11400000, guid: 53359dabcca47664a8a60d5e36054cc6, type: 2}
+  shallowMarginOverride: 0
   obstaclePalette:
   - {fileID: 11400000, guid: 577d95b8e2e5a964ea3839756e6719ac, type: 2}
   - {fileID: 11400000, guid: 577d95b8e2e5a964ea3839756e6719ac, type: 2}

@@ -53,6 +53,7 @@ GameObject:
   - component: {fileID: 966179764873269251}
   - component: {fileID: 8423883868879094262}
   - component: {fileID: 8546752820251779511}
+  - component: {fileID: 7553324297796316895}
   m_Layer: 0
   m_Name: PlayerTank
   m_TagString: Untagged
@@ -207,7 +208,6 @@ MonoBehaviour:
   _input: {fileID: 100763053096240270}
   _terrain: {fileID: 1124461835647090407}
   _rb: {fileID: 5837111108492550164}
-  _probeDistance: 0.6
 --- !u!114 &6956400060569825691
 MonoBehaviour:
   m_ObjectHideFlags: 0
@@ -315,6 +315,22 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.GameFlow.PlayerVehicleConfigurator
   _hullRenderer: {fileID: 3906136168514303918}
   _turretRenderer: {fileID: 4965278598363186828}
+--- !u!114 &7553324297796316895
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3306400942752041212}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b62e8a6e4cc559458a7c1bf3292af2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.Entities.DrowningHazard
+  _drownSeconds: 0.9
+  _lethalDamage: 100000
+  _sinkScale: 0.35
+  _sinkTint: {r: 0.3, g: 0.42, b: 0.62, a: 1}
 --- !u!1 &6286211176590254423
 GameObject:
   m_ObjectHideFlags: 0

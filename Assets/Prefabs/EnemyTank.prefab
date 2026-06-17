@@ -233,6 +233,7 @@ GameObject:
   - component: {fileID: 6277779083359420316}
   - component: {fileID: 9182520871033816818}
   - component: {fileID: 7643542150851968215}
+  - component: {fileID: 56349419153389924}
   m_Layer: 0
   m_Name: EnemyTank
   m_TagString: Untagged
@@ -458,3 +459,19 @@ MonoBehaviour:
   _turret: {fileID: 6120586689924366981}
   _weapon: {fileID: 6277779083359420316}
   _networkId: -1
+--- !u!114 &56349419153389924
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 9003781835766489836}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b62e8a6e4cc559458a7c1bf3292af2a, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.Entities.DrowningHazard
+  _drownSeconds: 0.9
+  _lethalDamage: 100000
+  _sinkScale: 0.35
+  _sinkTint: {r: 0.3, g: 0.42, b: 0.62, a: 1}

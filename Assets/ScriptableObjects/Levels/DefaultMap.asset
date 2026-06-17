@@ -19,6 +19,7 @@ MonoBehaviour:
   - {fileID: 11400000, guid: 2fed96ce3c3bc16489bf41aadbb2e6fe, type: 2}
   - {fileID: 11400000, guid: e271ebf24598fe1428750e6bfd92ddcc, type: 2}
   - {fileID: 11400000, guid: 6c0cca51c865b4c49ab6ef5c76e1a29f, type: 2}
+  - {fileID: 11400000, guid: 1d78fb738f718af499fa9491ab7af6f8, type: 2}
   forcedBiome: {fileID: 0}
   difficulty: 0.5
   difficultyProfile: {fileID: 11400000, guid: 33e4687fea84fcf46b44e11f297f1913, type: 2}
@@ -31,6 +32,7 @@ MonoBehaviour:
   caObstacleFillMax: 0.52
   minObstacleClusterSize: 3
   minWaterClusterSize: 5
+  shallowMarginCells: 2
   defensibilityRadius: 4
   chokepointRadius: 3
   coverRadius: 3
