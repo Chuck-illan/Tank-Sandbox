@@ -144,6 +144,21 @@ colour), drawn from the existing `ObjectPool<T>` with a capped live count and ti
 vehicles leave a paired tread ribbon; wheeled leave two thin lines. Marks sort above terrain, below
 vehicles (respecting the Stage 8 sorting scheme).
 
+### 2.7 `SurfaceTier` (Stage 7 schema refinement)
+
+```csharp
+public enum SurfaceTier { Land, ShallowWater, DeepWater }   // on TerrainBlockDefinition (additive)
+[Header("Surface")] public SurfaceTier surfaceTier = SurfaceTier.Land;
+```
+
+The **single source of truth for tier-based passability** — `WorldManager.IsPassable(pos, caps)` resolves
+ShallowWater against `canTraverseShallowWater` and DeepWater against `canTraverseDeepWater`; Land defers to
+the block's own `isPassable`. Never inferred from colour and never re-read from the frozen
+`TerrainEffectData` by gameplay code. Existing terrain assets default to `Land` and are unchanged. Also
+pre-pays for the Stage 11 boat surface. `BiomeDefinition` gains an additive `BlockDefinition
+shallowWaterBlock` (the ring block); the existing `waterBlock` is the **deep** block, and a null
+`shallowWaterBlock` falls back to all-deep (v0.6 behaviour).
+
 ---
 
 ## 3. Stage roadmap
@@ -265,3 +280,38 @@ Schema details finalised while implementing the vehicle system. These extend §2
 > only makes "who is asking?" real and ships no water movement values. **Stage 7 fixes it** by splitting
 > water into ShallowWater / DeepWater tiers with non-zero amphibious speed (and the APC's
 > `terrainModifiers` entry for deep water). Until then, keep the APC out of water.
+
+---
+
+## 7. As-built decisions — Stage 7 (`v0.7-water`)
+
+- **`SurfaceTier` is the tier authority** (see §2.7). `WorldManager.IsPassable(pos, caps)` switches on it;
+  the parameterless `IsPassable(Vector2)` is **unchanged** (DeepWater `isImpassableToGround` ⇒ false,
+  ShallowWater passable ⇒ true) so it remains the conservative ground default for AI + generation.
+- **Two tiers, existing water reused.** Rather than create a separate DeepWater asset and orphan the old
+  one, the Stage 7 tool **upgrades the existing `water` block in place** into DeepWater (dark tile,
+  `surfaceTier = DeepWater`) — so every biome's `waterBlock` reference and every seed's water *extent*
+  stay identical — and creates a new **ShallowWater** asset (`blockId water_shallow`, light tile,
+  `speedMultiplier 0.5`, `tractionMultiplier 0.6`). Both registered in the `BlockRegistry`.
+- **Deep water gets a non-zero amphibious crawl** (`speedMultiplier 0.35`, `tractionMultiplier 0.5`,
+  still `isImpassableToGround = true`). Only amphibious vehicles ever experience it (ground vehicles are
+  blocked from entering), so this is what makes "APC crosses deep water" actually work and resolves the
+  Stage 6 known limitation; it also lets the slide safety valve drive a mis-placed ground vehicle out.
+- **Hull slide is now tier-aware via the seam.** Both hull controllers' `SlideAlongImpassableTerrain`
+  probe neighbours with `!WorldManager.IsPassable(neighbour, _capabilities)` instead of a hardcoded
+  `isImpassableToGround` read, and the self-safety check is `!IsPassable(pos, _capabilities)`. The Stage 6
+  amphibious early-out is gone — it's subsumed (an amphibious vehicle finds all water neighbours passable,
+  so no normal is built). Null/land-only caps ⇒ deep blocks, shallow passes ⇒ matches v0.6. Obstacles
+  don't enter the slide in practice (the composite collider keeps the hull beyond probe range).
+- **Generator: zero-RNG shallow/deep split.** `ClassifyWaterBlock` (in `ApplyWaterAndObstacles`) re-types
+  each already-water cell as a pure post-process on the finished water/obstacle masks: a water cell
+  touching any non-water 4-neighbour (incl. map edge / obstacle-overridden cell) → shallow ring, else →
+  deep interior. **No `rng` calls in this pass**, so every existing `seed + difficulty` keeps an identical
+  land + obstacle layout; only the water cells' tier changes (and shallow cells flip to passable, which is
+  the intended gameplay change). Null `shallowWaterBlock` ⇒ all-deep fallback.
+- **Path guarantee holds without new code.** Classification runs before `RecomputePassable` +
+  `EnsureConnectivity`, so DeepWater (impassable) is routed around / corridor-carved and ShallowWater
+  (passable, costed) may be pathed through — the existing non-amphibious guarantee already re-validates
+  against the new passability.
+- **`waterAmount` deliberately NOT bumped.** To honour the determinism criterion (same extent as v0.6),
+  the tool leaves biome `waterAmount` untouched; Wetlands (0.35) shows tiered water clearly for testing.
