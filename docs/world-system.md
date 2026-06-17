@@ -217,3 +217,51 @@ additive seams, tag + README row).
 - Every new script carries an XML-doc `<summary>` header.
 - `README.md` build-history table updated; the stage is tagged (`v0.6-…` … `v0.10-…`).
 - Any schema choice made during a stage is recorded back into this document.
+
+---
+
+## 6. As-built decisions — Stage 6 (`v0.6-vehicles`)
+
+Schema details finalised while implementing the vehicle system. These extend §2 without changing it.
+
+- **`TerrainModifierTable` keying + composition.** Keyed by terrain `blockId` (a `List<Entry>`, each entry
+  carrying the four movement multipliers — speed / accel / turn / traction). `Compose(blockId, baseEffect)`
+  returns the *same* base instance when no entry matches (identity — the Stage 6 case for every terrain),
+  and a **new** `TerrainEffectData` when one does, so the shared instance handed out by `GetTerrainAt` is
+  never mutated. `isImpassableToGround` is copied through untouched — passability is a capability decision,
+  not a multiplier. Lives on `VehicleCapabilities.terrainModifiers`; consumed by `TerrainEffector` each
+  `FixedUpdate`. Empty table ⇒ behaviour identical to v0.5.
+- **Runtime configuration entry points** (the spawner drives these; serialized `_stats` stays the prefab
+  fallback so an un-configured spawn still works):
+  - `TankHullController.Configure(TankStats, VehicleCapabilities)` and the identical
+    `EnemyHullDriver.Configure(...)` — swap stats + set capabilities. Null caps ⇒ today's ground default.
+  - `TurretController.SetStats(TankStats)` — drives turret turn rate.
+  - `TerrainEffector.SetModifierTable(TerrainModifierTable)`.
+  - `PlayerTank.Configure(TankStats)` — sets stats and re-initialises `HealthSystem` to the new max.
+  - All orchestrated by `PlayerVehicleConfigurator.Apply(VehicleDefinition)` on the player prefab.
+- **Passability overload behaviour this stage.** `IsPassable(pos, caps)`: impassable-to-ground terrain
+  (deep water) is passable iff `caps.canTraverseDeepWater`; everything else defers to the existing logic.
+  `caps == null` returns exactly the base result. **`canTraverseShallowWater` is a no-op in Stage 6** —
+  there is no shallow tier to gate yet; Stage 7 adds the `ShallowWater` terrain that this flag will gate.
+- **Hull water-edge slide.** Both hull controllers lift the impassable-terrain slide constraint entirely
+  for amphibious vehicles (`canTraverseDeepWater`), so the APC drives across water freely; all other /
+  un-configured vehicles keep the v0.5 slide-and-never-jam behaviour verbatim.
+- **Selection flow.** `VehicleSelectPanel` builds one button per `VehicleCatalog` entry at runtime (so a
+  4th vehicle needs no UI code), shown while `MissionPhase == Briefing`. Picking publishes
+  `VehicleSelectedEvent { VehicleDefinition }`; `PlayerSpawner` re-applies it to the **live** player while
+  time is frozen (no respawn — the camera target stays valid). Each mission **re-defaults** to
+  `VehicleCatalog.vehicles[0]` at spawn, and the picker resets its highlight to that default, so spawned
+  vehicle and highlight always agree at mission start.
+- **Placeholder weapons reuse existing projectiles.** The ATGM (straight-fire) and APC auto-cannon
+  `WeaponDefinition`s reference the existing `Shell_Standard` / `Bullet_Light` projectiles — `ProjectilePool`
+  creates pools on demand, so no pool/prewarm changes were needed. Guided ATGM behaviour remains Stage 10.
+- **Catalog location.** `VehicleCatalog` is saved to `Assets/Resources/VehicleCatalog.asset` and wired into
+  the scene; `PlayerSpawner` and `VehicleSelectPanel` both fall back to `Resources.Load` if the scene
+  reference is missing (same resilience pattern as the Stage 5 campaign asset).
+
+> **Known limitation carried into Stage 7.** The amphibious APC can now *enter* impassable water (the
+> hull slide constraint is lifted for `canTraverseDeepWater`), but the current single `Water` tile has
+> `speedMultiplier = 0`, so the APC stalls once inside and cannot drive out. This is expected: Stage 6
+> only makes "who is asking?" real and ships no water movement values. **Stage 7 fixes it** by splitting
+> water into ShallowWater / DeepWater tiers with non-zero amphibious speed (and the APC's
+> `terrainModifiers` entry for deep water). Until then, keep the APC out of water.

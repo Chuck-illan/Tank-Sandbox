@@ -85,8 +85,9 @@ Because Unity assigns asset/scene/prefab **GUIDs on import**, the example conten
 3. **Tools → Tank Sandbox → Combat → Setup Stage 4** — weapons/projectiles, enemy + turret prefabs, ProjectilePool.
 4. **Tools → Tank Sandbox → World → Setup Worldgen (Biomes + Config)** — biomes, difficulty profile, terrain-aware config.
 5. **Tools → Tank Sandbox → GameFlow → Setup Stage 5 (Mission Loop + UI)** — campaign/mission/wave assets, item/zone prefabs, GameFlowSystems, and the UI canvas.
+6. **Tools → Tank Sandbox → Vehicles → Setup Stage 6 (Vehicles + Selection)** — vehicle stats/weapons/sprites, the three `VehicleDefinition`s + `VehicleCatalog`, the player-prefab configurator, and the in-briefing vehicle picker.
 
-Then open **`Assets/Scenes/Gameplay.unity`** and press **Play** → Main Menu → Start.
+Then open **`Assets/Scenes/Gameplay.unity`** and press **Play** → Main Menu → Start → pick a vehicle in the briefing.
 
 > Collision is set up at runtime by `WorldManager`, so the optional **Stabilize → Setup Obstacle Composite Collider** tool is only for visualising wall colliders in the Editor.
 
@@ -97,6 +98,7 @@ Then open **`Assets/Scenes/Gameplay.unity`** and press **Play** → Main Menu �
 The systems were built to be picked up later. Common extension points:
 
 - **New block / terrain / weapon / enemy / biome / level / mission / wave** → create the relevant ScriptableObject asset; no code changes.
+- **New vehicle** → author a `VehicleDefinition` (stats + weapon + `VehicleCapabilities` + sprites) and append it to the `VehicleCatalog`; the briefing picker and spawner pick it up with no code changes.
 - **New objective type** → subclass `MissionObjective` (the `EliminateTargetsObjective` / `SurviveObjective` stubs show the event/timer pattern); add a case in `MissionManager.BuildObjectives`.
 - **New AI behaviour** → `EnemyAIController` is an `enum`+`switch` FSM with isolated `TickX` methods and a flagged seam for upgrading to a behaviour tree.
 - **Per-level difficulty** is already real: `LevelController` feeds `LevelDefinition.difficulty` into `MapGenerator.Generate(seed, difficulty)`, scaling base placement and wave counts.
@@ -115,6 +117,7 @@ The systems were built to be picked up later. Common extension points:
 | `v0.4.1-stabilized` | Composite tilemap collision + impassable-terrain sliding; cellular-automata generation |
 | `v0.4.2-worldgen` | Terrain-aware generation: biomes, tactical analysis, strategic difficulty-scaled placement |
 | `v0.5-alpha` | Mission loop: levels, mission phases, objectives, wave spawning, scoring, UI |
+| `v0.6-vehicles` | Vehicle system: per-vehicle capabilities + additive passability seam, selectable Tank / Wheeled ATGM / APC, in-briefing vehicle picker (water capability plumbed but inert until Stage 7) |
 
 ---
 
