@@ -1,0 +1,219 @@
+# World System — Architecture & Expansion Roadmap
+
+> **Status: pre-flight design doc for Stages 6–10.** This is the schema-of-record that
+> `TankSandbox_Stages_6-9_Prompt.md` gates on — Stage 6 gameplay code does not start until the
+> schema below is approved. It records how the world / movement / combat systems work *today*
+> (as of `v0.5-alpha`) and the agreed design for the upcoming stages. No simulation code has
+> changed yet.
+>
+> Read alongside the top-level [README](../README.md) and [architecture.svg](architecture.svg).
+
+---
+
+## 1. How the world works today
+
+The world is a **2D Unity Tilemap** simulation. `WorldManager` is the single authority and owns
+two `Tilemap` layers plus parallel data dictionaries; every other system goes through its public
+API rather than touching tilemaps directly.
+
+```
+WorldManager (Singleton)
+├── _terrainTilemap        walkable ground (grass / mud / sand / water)
+├── _obstacleTilemap       solid + breakable obstacles  ── CompositeCollider2D (real physics)
+├── _cellToBlockId         Dictionary<Vector3Int,string>   what block is in each cell
+└── _blockHealth           Dictionary<Vector3Int,float>    per-cell breakable HP (cheap, no GameObjects)
+```
+
+### Block data model
+
+All blocks are `ScriptableObject` assets looked up at runtime by `blockId` via `BlockRegistry`.
+
+| Type | Class | Layer | Notes |
+|---|---|---|---|
+| Solid | `BlockDefinition` (`BlockCategory.Solid`) | obstacle | indestructible wall, has a collider |
+| Breakable | `BreakableBlockDefinition` | obstacle | `maxHealth`, optional `replacementOnDestroy`, VFX |
+| Terrain | `TerrainBlockDefinition` | terrain | walkable; carries a `TerrainEffectData` |
+
+### The cross-system seams (contracts — extend additively, never change)
+
+- `WorldManager.GetTerrainAt(Vector2) → TerrainEffectData` — movement reads this every physics step.
+- `WorldManager.IsPassable(Vector2) → bool` — conservative ground-vehicle default; AI side-probes
+  and generation use it. **Stays untouched.**
+- `WorldManager.DamageBlock(Vector3Int, float)` — combat routes block damage here.
+- `WorldManager.GetBlockAt(Vector3Int) → BlockDefinition`, `PlaceBlock`, coordinate conversion.
+- `MapData` field set, `MapGeneratedEvent`, the turret `FireMount` transform, `HealthSystem`,
+  `IDamageable.TakeDamage`.
+- **`TerrainEffectData`'s field set** (`speedMultiplier`, `accelerationMultiplier`,
+  `turnRateMultiplier`, `tractionMultiplier`, `isImpassableToGround`) is a declared seam.
+  **Add new terrain *blocks* (assets), not new fields.**
+
+### How movement, terrain, and collision interact
+
+- **Obstacles** (solid/breakable) are real physics — the obstacle tilemap's `CompositeCollider2D`
+  blocks tanks. `WorldManager` rebuilds the composite (batched, once per physics step) on changes.
+- **Impassable terrain** (deep water) has **no collider**. `TankHullController.SlideAlongImpassableTerrain`
+  enforces it by *probing* `GetTerrainAt` ahead of the hull and stripping only the velocity component
+  heading into the water, so the tank slides along the edge and can always reverse out.
+- **Movement modifiers** (speed/accel/turn/traction) come from the current cell's `TerrainEffectData`,
+  sampled by `TerrainEffector` each `FixedUpdate` and consumed by `TankHullController`.
+
+### How combat works today
+
+- `WeaponDefinition` (cadence, spread, recoil, projectile ref) + `ProjectileDefinition` (ballistics,
+  type, target filter) are both ScriptableObjects, shared by player, enemy tanks, and turrets.
+- `Projectile` is **pooled** (never Instantiated per shot). It sets its velocity once at launch and
+  flies straight. Wall hits = cell sampling against `WorldManager`; entity hits = `Physics2D` triggers
+  → `IDamageable.TakeDamage`. Faction + owner checks prevent self-/friendly-fire.
+- `ProjectileType` enum is currently `{ Direct, Piercing, Explosive }`.
+- **Enemy turrets are already fully data-driven** — `TurretStructure` arms itself from a
+  `WeaponDefinition`, so giving turrets different guns is an *authoring* task, not a code task.
+
+---
+
+## 2. Agreed schema (locked before Stage 6 code)
+
+These are the data shapes the staged work below builds on. Locomotion style and water capability are
+**independent axes** — the APC is *tracked AND amphibious*, so amphibiousness is a capability flag,
+not a locomotion type.
+
+### 2.1 `VehicleCapabilities` (`[Serializable]` payload)
+
+```csharp
+public enum Locomotion { Tracked, Wheeled }
+
+[Serializable]
+public class VehicleCapabilities
+{
+    public Locomotion locomotion = Locomotion.Tracked;
+    public bool canTraverseShallowWater = true;    // everyone crosses shallow by default
+    public bool canTraverseDeepWater    = false;   // APC sets this true
+
+    // Multiplies the tile's base TerrainEffectData — keeps TerrainEffectData unchanged.
+    // e.g. Wheeled: grass 1.1×, mud 0.6×, shallow water 0.5×.
+    public TerrainModifierTable terrainModifiers;
+}
+```
+
+### 2.2 `VehicleDefinition` (ScriptableObject — the single "selection unit")
+
+`menuName "Tank Sandbox/Entities/Vehicle Definition"`. Bundles existing assets + capabilities + visuals:
+
+```csharp
+public string vehicleId, displayName;
+public TankStats stats;                 // existing — health / speed / turn / traction
+public WeaponDefinition weapon;          // existing — its armament
+public VehicleCapabilities capabilities; // §2.1
+// Visual profile for Stages 8–9: hull/turret sprites + a locomotion-visual hint
+// (track vs wheel) consumed by the Stage 9 LocomotionAnimator.
+public VehicleVisualProfile visuals;
+```
+
+### 2.3 `VehicleCatalog` (ScriptableObject)
+
+An ordered `List<VehicleDefinition>` the selection UI reads.
+
+### 2.4 Passability seam — additive overload
+
+```csharp
+// NEW — "who is asking?"
+bool IsPassable(Vector2 pos, VehicleCapabilities caps);
+//   shallow water → passable if caps.canTraverseShallowWater
+//   deep water    → passable if caps.canTraverseDeepWater
+//   everything else → unchanged
+```
+The existing `IsPassable(Vector2)` is **kept verbatim** as the conservative ground default (AI +
+generation). Hull controllers (`TankHullController`, `EnemyHullDriver`) gain a reference to the active
+`VehicleCapabilities` and consult it in `SlideAlongImpassableTerrain`; **with no capabilities set,
+behaviour equals today's.**
+
+### 2.5 `BlockDefinition` 2.5D fields (additive)
+
+```csharp
+[Header("Depth (2.5D rendering)")]
+public float blockHeight = 0f;          // 0 = flat ground; >0 raises the rendered top face
+public VehicleVisualProfile /* or */ BlockVisualProfile visualProfile;  // side-face sprite, shadow strength
+```
+Rendering reads these; the simulation ignores them. Existing assets default to flat and render
+unchanged until authored otherwise.
+
+### 2.6 Track-mark decals (Stage 9)
+
+Pooled, terrain-gated. A `TrackMarkEmitter` spawns decals at the rear contact points **only when the
+current tile is mud or grass** (gate by block id/category via `WorldManager.GetBlockAt`, never by
+colour), drawn from the existing `ObjectPool<T>` with a capped live count and time-based fade. Tracked
+vehicles leave a paired tread ribbon; wheeled leave two thin lines. Marks sort above terrain, below
+vehicles (respecting the Stage 8 sorting scheme).
+
+---
+
+## 3. Stage roadmap
+
+| Stage | Theme | Depends on | Headline risk |
+|---|---|---|---|
+| **6** | Vehicle system + per-vehicle capability seam | this doc | Passability seam must stay backward-compatible |
+| **7** | Shallow / deep water tiers | Stage 6 | Generator determinism; amphibious override |
+| **8** | 2.5D height rendering | (sequence after 7) | Must not touch physics/collision |
+| **9** | Locomotion visuals: animated tracks/wheels + track-mark decals | Stages 6 & 8 | GC / draw-call cost; must pool |
+| **10** | Guided / varied weapons (ATGM, auto-cannon, turret gun variety) | Stage 6 | New projectile-steering behaviour |
+
+**Order rationale:** Stage 6 is the gating schema — APC-only deep-water crossing (7) and per-vehicle
+track visuals (9) both need the vehicle/capability model first. 2.5D (8) is a pure rendering layer that
+slots in once the simulation features are stable and gives the Stage 9 decals a finished world to sit
+on. **Weapons behaviour (10) is deferred** — see §4.
+
+### Per-stage summary
+
+- **Stage 6 — Vehicle system.** `VehicleCapabilities`, `VehicleDefinition`, `VehicleCatalog`, the
+  `IsPassable(pos, caps)` overload, hull controllers consulting capabilities, a `VehicleSelectPanel`
+  (publishing `VehicleSelectedEvent`), and a `PlayerSpawner` driven by the chosen `VehicleDefinition`.
+  Three starter vehicles: **Tank** (tracked, no water), **Wheeled ATGM** (wheeled, shallow-only),
+  **APC** (tracked + amphibious). *No water tiers yet — this stage just makes "who is asking?" real.*
+- **Stage 7 — Water tiers.** Two `TerrainBlockDefinition` assets: **ShallowWater** (light blue,
+  `isImpassableToGround=false`, ~0.5× speed / ~0.6× traction, gated by `canTraverseShallowWater`) and
+  **DeepWater** (dark blue, `isImpassableToGround=true`, gated by `canTraverseDeepWater`). Generator
+  emits a deterministic shallow-water ring around every deep body; the clearance-aware flood-fill
+  treats deep water as blocking for the default ground capability so a non-amphibious path is still
+  guaranteed.
+- **Stage 8 — 2.5D rendering.** Additive `blockHeight`/visual profile on `BlockDefinition`; a
+  height-rendered tile/renderer (raised walls, recessed water); matching drop shadows + elevation on
+  vehicles/projectiles/items; depth cue distinguishing shallow vs deep water. **No new
+  `Physics2D`/colliders/rigidbodies.** Must be revertible to the flat v0.5 look.
+- **Stage 9 — Locomotion visuals.** A `LocomotionAnimator` scrolling tracks (Tracked) or rotating
+  wheels (Wheeled) proportional to hull velocity; the pooled, terrain-gated `TrackMarkEmitter` (§2.6).
+
+---
+
+## 4. Deferred — Stage 10: guided / varied weapons
+
+> **Scope note (decided 2026-06-17):** the **guided ATGM projectile** is moved *out* of the vehicle
+> stage and deferred to its own weapons stage. Stage 6 ships the **Wheeled ATGM vehicle** armed with a
+> placeholder straight-fire `WeaponDefinition`; the cursor/wire-guided behaviour lands in Stage 10.
+> This keeps Stages 6–9 about world/vehicle/visual systems and isolates the only genuinely new
+> *combat* code.
+
+Stage 10 covers the weapon behaviours the vehicle classes imply:
+
+1. **Guided ATGM missile** — the real new code. Add `ProjectileType.Guided` + a `turnRate`
+   (degrees/sec) field on `ProjectileDefinition`. The projectile reads the firer's live aim/cursor each
+   `FixedUpdate` and steers toward it (turn-rate-limited for the wire-guided feel). `Launch` gains a
+   guidance hook so `WeaponController` supplies the live aim target. Pooling, faction, and hit logic
+   unchanged.
+2. **APC auto-cannon** — authoring only: a `WeaponDefinition` with high `fireRate`, lower `damage`.
+3. **Varied enemy turret guns** — authoring only: assign different `WeaponDefinition` assets to turret
+   prefabs/stats. Already supported by the data-driven `TurretStructure`.
+
+When Stage 10 is scheduled it should follow the same per-stage convention (idempotent Editor tool,
+additive seams, tag + README row).
+
+---
+
+## 5. Cross-cutting bar (every stage)
+
+- New cross-system communication goes through the **EventBus**; new tunable data lives in
+  **ScriptableObjects**.
+- The stage's **Editor setup tool is idempotent** (safe to re-run) and **GUID-safe** (builds
+  assets/wiring programmatically) under `Tools → Tank Sandbox → …`.
+- **No stable seam signature changed** — all additions are additive and default to current behaviour.
+- Every new script carries an XML-doc `<summary>` header.
+- `README.md` build-history table updated; the stage is tagged (`v0.6-…` … `v0.10-…`).
+- Any schema choice made during a stage is recorded back into this document.
