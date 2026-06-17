@@ -13,6 +13,7 @@ using UnityEngine.Tilemaps;
 using TankSandbox.Utilities;
 using TankSandbox.Core;
 using TankSandbox.Core.Events;
+using TankSandbox.Entities;
 
 namespace TankSandbox.World
 {
@@ -138,6 +139,31 @@ namespace TankSandbox.World
                 if (block is TerrainBlockDefinition t && t.effect != null && t.effect.isImpassableToGround)
                     return false;                                  // deep water etc.
                 return block.isPassable;
+            }
+            return false;                                          // solid / breakable obstacle
+        }
+
+        /// <summary>
+        /// Per-vehicle passability — "who is asking?". Additive overload of <see cref="IsPassable(Vector2)"/>;
+        /// the parameterless version is the conservative ground default and stays byte-for-byte unchanged
+        /// (AI side-probes + generation use it). Impassable-to-ground terrain (deep/impassable water) is
+        /// passable only for amphibious vehicles (<c>caps.canTraverseDeepWater</c>); everything else is
+        /// identical to the base method. With <paramref name="caps"/> null, this returns exactly the base
+        /// result. Shallow-water gating (<c>caps.canTraverseShallowWater</c>) has nothing to act on until
+        /// Stage 7 adds the shallow tier, so it is a no-op here by design.
+        /// </summary>
+        public bool IsPassable(Vector2 worldPos, VehicleCapabilities caps)
+        {
+            if (caps == null) return IsPassable(worldPos);
+
+            var cell = WorldToCell(worldPos);
+            var block = GetBlockAt(cell);
+            if (block == null) return true;                       // open ground
+            if (block.category == BlockCategory.Terrain)
+            {
+                if (block is TerrainBlockDefinition t && t.effect != null && t.effect.isImpassableToGround)
+                    return caps.canTraverseDeepWater;             // deep/impassable water — amphibious only
+                return block.isPassable;                          // shallow tier gated in Stage 7
             }
             return false;                                          // solid / breakable obstacle
         }

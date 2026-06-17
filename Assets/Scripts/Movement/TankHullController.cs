@@ -30,6 +30,21 @@ namespace TankSandbox.Movement
 
         public bool ControlEnabled { get; set; } = true;
 
+        // Optional per-vehicle capabilities, set by PlayerVehicleConfigurator at spawn. Null = the
+        // conservative ground default (today's behaviour) — never trap, never cross water.
+        private VehicleCapabilities _capabilities;
+
+        /// <summary>
+        /// Runtime entry point used by the spawner to retune this hull for a chosen vehicle: swaps the
+        /// stats asset and sets the capability payload. Passing null capabilities reverts to the ground
+        /// default. The serialized <c>_stats</c> remains the fallback if Configure is never called.
+        /// </summary>
+        public void Configure(TankStats stats, VehicleCapabilities capabilities)
+        {
+            if (stats != null) _stats = stats;
+            _capabilities = capabilities;
+        }
+
         private void Awake()
         {
             if (_rb == null) _rb = GetComponent<Rigidbody2D>();
@@ -97,6 +112,10 @@ namespace TankSandbox.Movement
         {
             var world = WorldManager.Instance;
             if (world == null) return vel;
+
+            // Amphibious vehicles may cross impassable terrain (water), so the edge constraint is lifted
+            // entirely for them. Non-amphibious / un-configured hulls keep the original behaviour.
+            if (_capabilities != null && _capabilities.canTraverseDeepWater) return vel;
 
             Vector2 pos = _rb.position;
 

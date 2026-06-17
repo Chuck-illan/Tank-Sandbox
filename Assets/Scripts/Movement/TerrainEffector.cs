@@ -7,6 +7,7 @@
 using UnityEngine;
 using TankSandbox.Core;
 using TankSandbox.Core.Events;
+using TankSandbox.Entities;
 using TankSandbox.Interfaces;
 using TankSandbox.World;
 
@@ -18,6 +19,13 @@ namespace TankSandbox.Movement
 
         private TerrainEffectData _current = TerrainEffectData.Normal;
         private string _currentTerrainId;
+
+        // Optional per-vehicle modifier table, set by PlayerVehicleConfigurator. Null/empty = identity,
+        // so the cached effect equals the raw tile effect exactly as before.
+        private TerrainModifierTable _modifiers;
+
+        /// <summary>Sets the per-vehicle terrain modifier table (null clears it / reverts to identity).</summary>
+        public void SetModifierTable(TerrainModifierTable modifiers) => _modifiers = modifiers;
 
         public float SpeedMult    => _current.speedMultiplier;
         public float AccelMult    => _current.accelerationMultiplier;
@@ -36,11 +44,19 @@ namespace TankSandbox.Movement
             if (world == null) return;
 
             Vector2 pos = _rb != null ? _rb.position : (Vector2)transform.position;
-            ApplyTerrainEffect(world.GetTerrainAt(pos));
 
-            // Detect terrain *type* changes for one-shot reactions (sfx/vfx).
+            // Resolve the underlying terrain block + its base effect.
             var block = world.GetBlockAt(world.WorldToCell(pos));
             string id = block is TerrainBlockDefinition ? block.blockId : null;
+
+            // Compose the per-vehicle modifier table on top of the base effect. With no table (or an
+            // empty one — the Stage 6 case) Compose returns the base effect unchanged, so the cached
+            // multipliers are identical to today's.
+            TerrainEffectData effect = world.GetTerrainAt(pos);
+            if (_modifiers != null) effect = _modifiers.Compose(id, effect);
+            ApplyTerrainEffect(effect);
+
+            // Detect terrain *type* changes for one-shot reactions (sfx/vfx).
             if (id != _currentTerrainId)
             {
                 _currentTerrainId = id;

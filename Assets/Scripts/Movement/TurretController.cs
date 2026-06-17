@@ -25,6 +25,12 @@ namespace TankSandbox.Movement
 
         private float TurnRate => _stats != null ? _stats.turretTurnRate : _turnRateFallback;
 
+        /// <summary>Runtime retune for a chosen vehicle: swaps the stats asset (drives turn rate).</summary>
+        public void SetStats(TankStats stats)
+        {
+            if (stats != null) _stats = stats;
+        }
+
         /// <summary>AI/turrets call this each frame to drive the turret toward a world point.</summary>
         public void SetAimWorldPosition(Vector2 worldPosition)
         {

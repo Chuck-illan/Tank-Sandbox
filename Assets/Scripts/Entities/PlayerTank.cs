@@ -51,6 +51,18 @@ namespace TankSandbox.Entities
             if (_input != null)  _input.PauseRequested -= HandlePauseRequested;
         }
 
+        /// <summary>
+        /// Applies a chosen vehicle's chassis stats at/after spawn: stores the stats and re-initialises
+        /// health to the new max. Called by PlayerVehicleConfigurator. Safe to call again while frozen in
+        /// Briefing (re-selecting a vehicle), which simply resets health to full for the new chassis.
+        /// </summary>
+        public void Configure(TankStats stats)
+        {
+            if (stats == null) return;
+            _stats = stats;
+            if (_health != null) _health.Initialize(stats.maxHealth);
+        }
+
         // ── IDamageable ───────────────────────────────────────────────────────
 
         public void TakeDamage(float amount)

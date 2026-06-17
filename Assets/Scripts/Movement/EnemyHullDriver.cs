@@ -26,7 +26,18 @@ namespace TankSandbox.Movement
         private Vector2 _destination;
         private bool _hasDestination;
 
+        // Optional per-vehicle capabilities (mirrors TankHullController). Enemies are not configured
+        // this stage, so this stays null and behaviour equals today's conservative ground default.
+        private VehicleCapabilities _capabilities;
+
         public bool HasArrived { get; private set; }
+
+        /// <summary>Runtime retune for a chosen vehicle: swaps stats and sets capabilities (null = default).</summary>
+        public void Configure(TankStats stats, VehicleCapabilities capabilities)
+        {
+            if (stats != null) _stats = stats;
+            _capabilities = capabilities;
+        }
 
         private void Awake()
         {
@@ -133,6 +144,10 @@ namespace TankSandbox.Movement
         {
             var world = WorldManager.Instance;
             if (world == null) return vel;
+
+            // Amphibious vehicles cross impassable terrain freely (constraint lifted). Un-configured
+            // enemies keep the original behaviour.
+            if (_capabilities != null && _capabilities.canTraverseDeepWater) return vel;
 
             Vector2 pos = _rb.position;
             if (world.GetTerrainAt(pos).isImpassableToGround) return vel;
