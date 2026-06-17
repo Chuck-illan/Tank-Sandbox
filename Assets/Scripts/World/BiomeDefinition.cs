@@ -34,7 +34,11 @@ namespace TankSandbox.World
         [Range(0f, 1f)]
         [Tooltip("Initial water fill chance for the water cellular-automata pass. 0 = no water.")]
         public float waterAmount = 0.2f;
+        [Tooltip("Deep water block (impassable to ground). Painted in the interior of each water body.")]
         public BlockDefinition waterBlock;
+        [Tooltip("Shallow water block (passable, slowed) for the ring around each body. Null = all-deep " +
+                 "(back-compatible v0.6 behaviour).")]
+        public BlockDefinition shallowWaterBlock;
 
         [Header("Obstacles")]
         [Tooltip("Solid/breakable blocks scattered (chosen uniformly). Repeat an entry to weight it.")]
