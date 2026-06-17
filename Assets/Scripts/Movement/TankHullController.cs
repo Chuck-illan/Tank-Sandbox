@@ -113,22 +113,23 @@ namespace TankSandbox.Movement
             var world = WorldManager.Instance;
             if (world == null) return vel;
 
-            // Amphibious vehicles may cross impassable terrain (water), so the edge constraint is lifted
-            // entirely for them. Non-amphibious / un-configured hulls keep the original behaviour.
-            if (_capabilities != null && _capabilities.canTraverseDeepWater) return vel;
-
             Vector2 pos = _rb.position;
 
-            // Safety: never trap the tank if it ends up on water due to a bug — let it drive out.
-            if (world.GetTerrainAt(pos).isImpassableToGround) return vel;
+            // Safety: if the vehicle is somehow standing on terrain impassable to IT (e.g. nudged onto
+            // deep water), lift the constraint so it can always drive out. Amphibious vehicles, for which
+            // water is passable, fall through and find nothing to slide on — they move freely.
+            if (!world.IsPassable(pos, _capabilities)) return vel;
 
-            // Build an outward normal from whichever sides we're driving into are water.
+            // Build an outward normal from whichever sides we're driving into are impassable to THIS
+            // vehicle. Routed through IsPassable(pos, caps) so the check is tier-aware (deep water blocks
+            // ground vehicles, shallow does not, the APC crosses both) and reusable by Stage 11 boats.
+            // Obstacles are handled by the composite collider, which keeps the hull beyond probe range.
             Vector2 normal = Vector2.zero;
-            if (vel.x > 0.001f && world.GetTerrainAt(pos + new Vector2(_probeDistance, 0f)).isImpassableToGround) normal.x -= 1f;
-            else if (vel.x < -0.001f && world.GetTerrainAt(pos + new Vector2(-_probeDistance, 0f)).isImpassableToGround) normal.x += 1f;
+            if (vel.x > 0.001f && !world.IsPassable(pos + new Vector2(_probeDistance, 0f), _capabilities)) normal.x -= 1f;
+            else if (vel.x < -0.001f && !world.IsPassable(pos + new Vector2(-_probeDistance, 0f), _capabilities)) normal.x += 1f;
 
-            if (vel.y > 0.001f && world.GetTerrainAt(pos + new Vector2(0f, _probeDistance)).isImpassableToGround) normal.y -= 1f;
-            else if (vel.y < -0.001f && world.GetTerrainAt(pos + new Vector2(0f, -_probeDistance)).isImpassableToGround) normal.y += 1f;
+            if (vel.y > 0.001f && !world.IsPassable(pos + new Vector2(0f, _probeDistance), _capabilities)) normal.y -= 1f;
+            else if (vel.y < -0.001f && !world.IsPassable(pos + new Vector2(0f, -_probeDistance), _capabilities)) normal.y += 1f;
 
             if (normal != Vector2.zero)
             {

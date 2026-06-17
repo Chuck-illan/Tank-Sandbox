@@ -145,19 +145,19 @@ namespace TankSandbox.Movement
             var world = WorldManager.Instance;
             if (world == null) return vel;
 
-            // Amphibious vehicles cross impassable terrain freely (constraint lifted). Un-configured
-            // enemies keep the original behaviour.
-            if (_capabilities != null && _capabilities.canTraverseDeepWater) return vel;
-
             Vector2 pos = _rb.position;
-            if (world.GetTerrainAt(pos).isImpassableToGround) return vel;
+
+            // Safety: if standing on terrain impassable to THIS vehicle, lift the constraint so it can
+            // drive out. Tier-aware via IsPassable(pos, caps) (mirrors TankHullController); enemies are
+            // un-configured (null caps) so deep water blocks and shallow doesn't — matching v0.6.
+            if (!world.IsPassable(pos, _capabilities)) return vel;
 
             Vector2 normal = Vector2.zero;
-            if (vel.x > 0.001f && world.GetTerrainAt(pos + new Vector2(_probeDistance, 0f)).isImpassableToGround) normal.x -= 1f;
-            else if (vel.x < -0.001f && world.GetTerrainAt(pos + new Vector2(-_probeDistance, 0f)).isImpassableToGround) normal.x += 1f;
+            if (vel.x > 0.001f && !world.IsPassable(pos + new Vector2(_probeDistance, 0f), _capabilities)) normal.x -= 1f;
+            else if (vel.x < -0.001f && !world.IsPassable(pos + new Vector2(-_probeDistance, 0f), _capabilities)) normal.x += 1f;
 
-            if (vel.y > 0.001f && world.GetTerrainAt(pos + new Vector2(0f, _probeDistance)).isImpassableToGround) normal.y -= 1f;
-            else if (vel.y < -0.001f && world.GetTerrainAt(pos + new Vector2(0f, -_probeDistance)).isImpassableToGround) normal.y += 1f;
+            if (vel.y > 0.001f && !world.IsPassable(pos + new Vector2(0f, _probeDistance), _capabilities)) normal.y -= 1f;
+            else if (vel.y < -0.001f && !world.IsPassable(pos + new Vector2(0f, -_probeDistance), _capabilities)) normal.y += 1f;
 
             if (normal != Vector2.zero)
             {
