@@ -315,3 +315,39 @@ Schema details finalised while implementing the vehicle system. These extend §2
   against the new passability.
 - **`waterAmount` deliberately NOT bumped.** To honour the determinism criterion (same extent as v0.6),
   the tool leaves biome `waterAmount` untouched; Wetlands (0.35) shows tiered water clearly for testing.
+
+---
+
+## 8. As-built decisions — Stage 7.1 water fix (`v0.7.1-water-fix`)
+
+A corrective revision (lands before Stage 8). Three design changes; **supersedes parts of §7**.
+
+- **Depth by distance-to-shore (replaces the 1-cell ring).** `ComputeShoreDistance` is a multi-source BFS
+  distance transform over the finished water mask (sources = every non-water cell). A water cell is
+  ShallowWater when its shore distance ≤ `shallowMarginCells` (new on `MapGenerationConfig`, default 2;
+  per-biome `BiomeDefinition.shallowMarginOverride`), DeepWater beyond. Result: small puddles are entirely
+  shallow/passable; large bodies get deep cores with shallow margins that scale with body size. Still a
+  **pure, zero-RNG post-process** on the mask — reproducible from the seed.
+- **Lakelands biome + passable puddles elsewhere.** A new water-dominant biome (`waterAmount 0.5`,
+  `caIterationsOverride 6`) generating deep-cored lakes with shallow margins and land islands; registered
+  in `MapGenerationConfig.biomes`. Land biomes get **low** `waterAmount` (Wetlands 0.15 / Desert 0.05 /
+  Badlands 0.10) so their water stays small → all-shallow → no impassable deep blobs. **Determinism
+  trade-off accepted:** adding a candidate biome reshuffles the seed→biome pick and the tuned amounts
+  change extents, so maps differ from `v0.7`; determinism holds going forward. Use `forcedBiome` to test
+  a specific biome; Stage 13 can pin biomes per level. (This reverses §7's "don't bump waterAmount".)
+- **Drown instead of wall.** Deep water is no longer blocked in the hull slide — `SlideAlongImpassableTerrain`
+  is **removed from both hull controllers**, so a non-amphibious vehicle physically drives into deep water.
+  A capability-gated `DrowningHazard` (on the player + enemy prefabs) then runs: over DeepWater with
+  `!canTraverseDeepWater`, it cuts control + weapons, plays a sink cue (scale-down + tint), and after
+  `drownSeconds` (≈0.9s) routes a lethal hit through the existing `HealthSystem` death seam (player →
+  mission fail, enemy → `EnemyDestroyedEvent` + pool return). Reversing onto passable ground before the
+  timer cancels and recovers. Amphibious vehicles and shallow water never drown. Publishes
+  `VehicleDrowningEvent` / `VehicleDrownedEvent`. The check is capability-driven (tier-not-traversable ⇒
+  hazard) so **Stage 11 boats invert it** (land/shallow becomes their hazard) with no new mechanism.
+- **Decoupling: physical entry vs. pathing.** `IsPassable(pos, caps)` still reports DeepWater as not
+  passable for non-amphibious caps, so generation's path guarantee routes the spawn→objective→extraction
+  corridor around deep water and `EnemyHullDriver.AvoidObstacles` keeps enemies from pathing in (if shoved
+  in by recoil/collision they drown — acceptable emergent behaviour). `IsPassable(Vector2)` unchanged.
+- **Hull `Configure(stats, caps)` keeps its signature** but no longer stores caps (water behaviour moved
+  to `DrowningHazard`); the param is retained so the Stage 6 call site is untouched. `PlayerVehicleConfigurator`
+  now also calls `DrowningHazard.Configure(capabilities)`.
