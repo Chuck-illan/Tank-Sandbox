@@ -27,6 +27,22 @@ namespace TankSandbox.Entities
         [SerializeField] private WeaponController _weapon;
 
         private bool _isDead;
+        private System.Action<EnemyTank> _returnToPool;
+
+        /// <summary>Bound by WaveSpawner's pool so Die() returns to the pool instead of destroying.</summary>
+        public void SetPoolReturn(System.Action<EnemyTank> returnToPool) => _returnToPool = returnToPool;
+
+        /// <summary>Re-initialises a pooled instance for reuse (health, AI state, velocity).</summary>
+        public void ResetForSpawn()
+        {
+            _isDead = false;
+            if (_health != null && _stats != null) _health.Initialize(_stats.maxHealth);
+            if (_weapon != null && _stats != null && _stats.weapon != null) _weapon.SetWeapon(_stats.weapon);
+            if (_ai != null) { _ai.enabled = true; _ai.ResetState(); }
+            if (_driver != null) _driver.enabled = true;
+            if (_turret != null) _turret.enabled = true;
+            if (TryGetComponent<Rigidbody2D>(out var rb)) rb.linearVelocity = Vector2.zero;
+        }
 
         private void Awake()
         {
@@ -69,9 +85,19 @@ namespace TankSandbox.Entities
                 EnemyType = "tank"
             });
 
-            // TODO (Stage 5): drop pickups here before removal.
-            // Enemies are not pooled in Stage 4 (only projectiles must be) — destroy on death.
-            Destroy(gameObject);
+            // TODO (future): drop pickups here before removal.
+            // Pooled by WaveSpawner (Stage 5): return to the pool instead of destroying.
+            if (_returnToPool != null)
+            {
+                if (_ai != null) _ai.enabled = false;
+                if (_driver != null) _driver.enabled = false;
+                if (_turret != null) _turret.enabled = false;
+                _returnToPool(this); // pool deactivates the instance
+            }
+            else
+            {
+                Destroy(gameObject);
+            }
         }
 
         // ── INetworkEntity (multiplayer stub) ─────────────────────────────────

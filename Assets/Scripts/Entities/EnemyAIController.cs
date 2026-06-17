@@ -44,6 +44,16 @@ namespace TankSandbox.Entities
             if (_faction == null) TryGetComponent(out _faction);
         }
 
+        /// <summary>Resets the FSM for a pooled respawn (WaveSpawner reuse).</summary>
+        public void ResetState()
+        {
+            _homePosition = transform.position;
+            _state = State.Patrol;
+            _searchTimer = 0f;
+            _detectTimer = 0f;
+            _aimErrorTimer = 0f;
+        }
+
         private void Update()
         {
             switch (_state)

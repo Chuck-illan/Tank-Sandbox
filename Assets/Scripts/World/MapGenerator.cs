@@ -72,13 +72,15 @@ namespace TankSandbox.World
         /// Stage 5 seam: generate a specific seed at a specific difficulty (0..1). The per-level
         /// difficulty source will be LevelController later; for now config.difficulty is the stub.
         /// </summary>
-        public void Generate(int seed, float difficulty)
+        public void Generate(int seed, float difficulty, BiomeDefinition forcedBiome = null)
         {
             if (_config == null) { Debug.LogError("[MapGenerator] No MapGenerationConfig assigned."); return; }
             if (World == null)   { Debug.LogError("[MapGenerator] No WorldManager available."); return; }
             if (World.Registry != null) World.Registry.Initialize();
 
-            BiomeDefinition biome = BiomeSelector.Select(seed, _config.biomes, _config.forcedBiome);
+            // LevelController may pass a per-level forced biome; else fall back to the config's.
+            BiomeDefinition biome = BiomeSelector.Select(seed, _config.biomes,
+                forcedBiome != null ? forcedBiome : _config.forcedBiome);
             if (biome == null) { Debug.LogError("[MapGenerator] No biome available (assign biomes on the config)."); return; }
             EventBus.Publish(new BiomeSelectedEvent { BiomeId = biome.biomeId, Seed = seed });
 

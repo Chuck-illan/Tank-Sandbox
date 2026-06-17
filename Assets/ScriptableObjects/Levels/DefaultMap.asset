@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.World.MapGenerationConfig
   width: 96
   height: 96
-  seed: 6524
+  seed: 12345
   biomes:
   - {fileID: 11400000, guid: 2fed96ce3c3bc16489bf41aadbb2e6fe, type: 2}
   - {fileID: 11400000, guid: e271ebf24598fe1428750e6bfd92ddcc, type: 2}

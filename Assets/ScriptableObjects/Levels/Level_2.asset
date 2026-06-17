@@ -1,0 +1,24 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 838282d76ff3f6744ab5241f3e94548a, type: 3}
+  m_Name: Level_2
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.GameFlow.LevelDefinition
+  levelId: level_2
+  displayName: Canyon Run
+  useRandomSeed: 0
+  seed: 22222
+  difficulty: 0.5
+  forcedBiome: {fileID: 0}
+  mission: {fileID: 11400000, guid: 0ac95fb02c150294bb9a15c1fb8559fc, type: 2}
+  waveSchedule: {fileID: 11400000, guid: d7d650fea97616c4db3199fdcbc3d8a5, type: 2}
+  parScore: 1750
+  parTimeSeconds: 180

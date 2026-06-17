@@ -52,15 +52,24 @@ namespace TankSandbox.Core
             Time.timeScale = 1f;
         }
 
+        /// <summary>Ends the current mission with no score (back-compat overload).</summary>
+        public void EndMission(bool success) => EndMission(success, 0);
+
         /// <summary>
-        /// Ends the current mission. Transitions to MissionSuccess or MissionFailed,
-        /// then fires MissionCompleteEvent. Score is resolved by the scoring system.
+        /// Ends the current mission. Transitions to MissionSuccess or MissionFailed and fires
+        /// MissionCompleteEvent with the final score. Re-entry guarded so whoever resolves first
+        /// wins — MissionManager (with the real score) resolves before PlayerTank's score-less call.
         /// </summary>
-        public void EndMission(bool success)
+        public void EndMission(bool success, int score)
         {
+            if (CurrentState == GameState.MissionSuccess ||
+                CurrentState == GameState.MissionFailed ||
+                CurrentState == GameState.GameOver)
+                return; // already resolved
+
             Time.timeScale = 1f;
             SetState(success ? GameState.MissionSuccess : GameState.MissionFailed);
-            EventBus.Publish(new MissionCompleteEvent { Success = success, Score = 0 });
+            EventBus.Publish(new MissionCompleteEvent { Success = success, Score = score });
         }
 
         /// <summary>Transitions to GameOver (e.g. no lives remaining).</summary>

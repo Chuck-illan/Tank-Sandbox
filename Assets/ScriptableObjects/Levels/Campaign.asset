@@ -1,0 +1,18 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 79c30939459c8294383ff4aeb34f7782, type: 3}
+  m_Name: Campaign
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.GameFlow.LevelSequence
+  levels:
+  - {fileID: 11400000, guid: b39bcfdab556d3f48bffa1899c3365d8, type: 2}
+  - {fileID: 11400000, guid: 1f6e6944a01207943a37d820b2896085, type: 2}
+  - {fileID: 11400000, guid: 31588e825fb7bd64aa50bf150b89c473, type: 2}

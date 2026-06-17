@@ -240,7 +240,8 @@ namespace TankSandbox.Editor
             var systems = GameObject.Find("CombatSystems") ?? new GameObject("CombatSystems");
             var pool = systems.GetComponent<ProjectilePool>() ?? systems.AddComponent<ProjectilePool>();
             if (systems.GetComponent<TargetingService>() == null) systems.AddComponent<TargetingService>();
-            var spawner = systems.GetComponent<EnemyTestSpawner>() ?? systems.AddComponent<EnemyTestSpawner>();
+            // Enemy spawning is owned by Stage 5's WaveSpawner (the temporary EnemyTestSpawner was removed).
+            _ = enemyPrefab; _ = turretPrefab;
 
             // Prewarm list on the pool.
             var poolSo = new SerializedObject(pool);
@@ -250,11 +251,9 @@ namespace TankSandbox.Editor
             SetPrewarmEntry(prewarm.GetArrayElementAtIndex(1), bullet, 64);
             poolSo.ApplyModifiedPropertiesWithoutUndo();
 
-            Wire(spawner, new() { { "_enemyTankPrefab", enemyPrefab }, { "_turretPrefab", turretPrefab } });
-
             EditorSceneManager.MarkSceneDirty(scene);
             EditorSceneManager.SaveScene(scene);
-            Debug.Log("[CombatSetupTool] Wired ProjectilePool + TargetingService + EnemyTestSpawner into the scene.");
+            Debug.Log("[CombatSetupTool] Wired ProjectilePool + TargetingService into the scene.");
         }
 
         private static void SetPrewarmEntry(SerializedProperty element, ProjectileDefinition def, int count)

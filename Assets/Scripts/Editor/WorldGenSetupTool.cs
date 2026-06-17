@@ -119,32 +119,8 @@ namespace TankSandbox.Editor
 
         private static void PatchScene()
         {
-            if (!System.IO.File.Exists(ScenePath))
-            {
-                Debug.LogWarning($"[WorldGen] {ScenePath} not found — skipping scene patch.");
-                return;
-            }
-            if (!EditorSceneManager.SaveCurrentModifiedScenesIfUserWantsTo()) return;
-
-            var scene = EditorSceneManager.OpenScene(ScenePath);
-            var spawner = Object.FindFirstObjectByType<EnemyTestSpawner>();
-            var generator = Object.FindFirstObjectByType<MapGenerator>();
-
-            if (spawner != null && generator != null)
-            {
-                var so = new SerializedObject(spawner);
-                var prop = so.FindProperty("_mapGenerator");
-                if (prop != null) prop.objectReferenceValue = generator;
-                so.ApplyModifiedPropertiesWithoutUndo();
-                EditorSceneManager.MarkSceneDirty(scene);
-                EditorSceneManager.SaveScene(scene);
-                Debug.Log("[WorldGen] Wired EnemyTestSpawner -> MapGenerator in the Gameplay scene.");
-            }
-            else
-            {
-                Debug.LogWarning("[WorldGen] EnemyTestSpawner or MapGenerator not found in scene — " +
-                                 "wire EnemyTestSpawner._mapGenerator manually.");
-            }
+            // The temporary EnemyTestSpawner this used to wire is gone — Stage 5's WaveSpawner consumes
+            // MapData directly and is wired by the Stage 5 setup tool. Nothing to patch here anymore.
         }
 
         // ── Helpers ───────────────────────────────────────────────────────────
