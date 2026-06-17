@@ -25,14 +25,16 @@ namespace TankSandbox.GameFlow
         private TerrainEffector _terrain;
         private WeaponController _weapon;
         private PlayerTank _player;
+        private DrowningHazard _drowning;
 
         private void Awake()
         {
-            _hull    = GetComponent<TankHullController>();
-            _turret  = GetComponent<TurretController>();
-            _terrain = GetComponent<TerrainEffector>();
-            _weapon  = GetComponent<WeaponController>();
-            _player  = GetComponent<PlayerTank>();
+            _hull     = GetComponent<TankHullController>();
+            _turret   = GetComponent<TurretController>();
+            _terrain  = GetComponent<TerrainEffector>();
+            _weapon   = GetComponent<WeaponController>();
+            _player   = GetComponent<PlayerTank>();
+            _drowning = GetComponent<DrowningHazard>();
 
             // Resolve sprite renderers by child name if they were not wired in the prefab.
             if (_hullRenderer == null)   _hullRenderer   = FindRenderer("Hull");
@@ -49,6 +51,7 @@ namespace TankSandbox.GameFlow
             if (_terrain != null) _terrain.SetModifierTable(def.capabilities != null ? def.capabilities.terrainModifiers : null);
             if (_weapon != null && def.weapon != null) _weapon.SetWeapon(def.weapon);
             if (_player != null)  _player.Configure(def.stats);
+            if (_drowning != null) _drowning.Configure(def.capabilities); // amphibious APC never drowns
 
             ApplyVisuals(def.visuals);
         }
