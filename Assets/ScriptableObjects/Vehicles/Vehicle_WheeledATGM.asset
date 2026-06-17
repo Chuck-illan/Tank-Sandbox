@@ -1,0 +1,28 @@
+%YAML 1.1
+%TAG !u! tag:unity3d.com,2011:
+--- !u!114 &11400000
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 0}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 0b6522d5cd936964f8044e8634e04644, type: 3}
+  m_Name: Vehicle_WheeledATGM
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.Entities.VehicleDefinition
+  vehicleId: wheeled_atgm
+  displayName: Wheeled ATGM
+  stats: {fileID: 11400000, guid: 7489e77671d1b0d4997d087336941309, type: 2}
+  weapon: {fileID: 11400000, guid: a1116e682a7d4e84aa81da2d01eaa663, type: 2}
+  capabilities:
+    locomotion: 1
+    canTraverseShallowWater: 1
+    canTraverseDeepWater: 0
+    terrainModifiers:
+      entries: []
+  visuals:
+    hullSprite: {fileID: 21300000, guid: 6209c3e9c996d6c4eb21ffe7211e1cf1, type: 3}
+    turretSprite: {fileID: 21300000, guid: 1661803bfe627d642ae4e48b00532a76, type: 3}
+    locomotionVisual: 1

@@ -52,6 +52,7 @@ GameObject:
   - component: {fileID: 7932888974953450001}
   - component: {fileID: 966179764873269251}
   - component: {fileID: 8423883868879094262}
+  - component: {fileID: 8546752820251779511}
   m_Layer: 0
   m_Name: PlayerTank
   m_TagString: Untagged
@@ -300,6 +301,20 @@ MonoBehaviour:
   m_Script: {fileID: 11500000, guid: 5e2528963a93cc24f82b32726dfa6811, type: 3}
   m_Name: 
   m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.GameFlow.PlayerCarryState
+--- !u!114 &8546752820251779511
+MonoBehaviour:
+  m_ObjectHideFlags: 0
+  m_CorrespondingSourceObject: {fileID: 0}
+  m_PrefabInstance: {fileID: 0}
+  m_PrefabAsset: {fileID: 0}
+  m_GameObject: {fileID: 3306400942752041212}
+  m_Enabled: 1
+  m_EditorHideFlags: 0
+  m_Script: {fileID: 11500000, guid: 89d8ff6696a635c4898cd634b4c35270, type: 3}
+  m_Name: 
+  m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.GameFlow.PlayerVehicleConfigurator
+  _hullRenderer: {fileID: 3906136168514303918}
+  _turretRenderer: {fileID: 4965278598363186828}
 --- !u!1 &6286211176590254423
 GameObject:
   m_ObjectHideFlags: 0
