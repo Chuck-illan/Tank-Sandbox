@@ -1,0 +1,132 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 1240 900" font-family="Segoe UI, Helvetica, Arial, sans-serif">
+  <defs>
+    <marker id="arrow" markerWidth="10" markerHeight="10" refX="6" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M0,0 L6,3 L0,6 Z" fill="#8a93a6"/>
+    </marker>
+    <marker id="arrowBoth" markerWidth="10" markerHeight="10" refX="3" refY="3" orient="auto" markerUnits="strokeWidth">
+      <path d="M6,0 L0,3 L6,6 Z" fill="#f5a623"/>
+    </marker>
+    <style>
+      .grp   { rx:12; ry:12; stroke-width:1.5; }
+      .title { font-size:16px; font-weight:700; fill:#f2f5fa; }
+      .item  { font-size:12.5px; fill:#cdd5e0; }
+      .sub   { font-size:11px; fill:#9aa4b2; }
+      .band  { font-size:14px; font-weight:700; fill:#f2f5fa; }
+    </style>
+  </defs>
+
+  <!-- background -->
+  <rect x="0" y="0" width="1240" height="900" fill="#0e1117"/>
+
+  <!-- header -->
+  <text x="40" y="48" font-size="27" font-weight="800" fill="#f2f5fa">Tank Sandbox — System Architecture</text>
+  <text x="40" y="74" font-size="14" fill="#9aa4b2">2D top-down tank game · Unity 6.4 (URP · New Input System · C# 9) · v0.5-alpha · all cross-system comms via EventBus · data-driven via ScriptableObjects</text>
+
+  <!-- ===== Orchestration row ===== -->
+  <g>
+    <rect class="grp" x="40" y="100" width="690" height="150" fill="#241a38" stroke="#8a63c9"/>
+    <text class="title" x="60" y="126" fill="#c4a7f0">Game Flow — orchestration  (DontDestroyOnLoad singletons)</text>
+    <text class="item" x="60" y="152">LevelController — walks the LevelSequence; calls MapGenerator.Generate(seed, difficulty)</text>
+    <text class="item" x="60" y="172">MissionManager — phase FSM: Briefing → Infiltrate → (retrieve ⇒ alert) → Extract → Succeeded/Failed</text>
+    <text class="item" x="60" y="192">ObjectiveTracker + MissionObjective (IObjective) · ObjectiveItem (IInteractable) · ExtractionZone</text>
+    <text class="item" x="60" y="212">WaveSpawner — turrets + defenders + alert wave (enemy tanks pooled) · ScoreManager — score + high score</text>
+    <text class="sub"  x="60" y="234">consumes MapData.turretPositions / enemySpawnPositions · drives GameManager.StartMission / EndMission</text>
+  </g>
+
+  <g>
+    <rect class="grp" x="745" y="100" width="455" height="150" fill="#21262e" stroke="#6b7280"/>
+    <text class="title" x="765" y="126" fill="#c2cad6">UI — uGUI, fully event-driven (no game logic)</text>
+    <text class="item" x="765" y="152">HUDController — health · objective + compass waypoint · score · ALERT</text>
+    <text class="item" x="765" y="172">MainMenu · Briefing · Pause · MissionResult panels</text>
+    <text class="sub"  x="765" y="196">reads HealthSystem.OnHealthChanged, ScoreManager, MissionManager.Tracker</text>
+    <text class="sub"  x="765" y="214">subscribes GameStateChanged / MissionPhaseChanged / MissionComplete</text>
+    <text class="sub"  x="765" y="232">single-scene alpha: menus are in-scene canvas panels</text>
+  </g>
+
+  <!-- ===== EventBus spine ===== -->
+  <rect class="grp" x="40" y="300" width="1160" height="66" fill="#3a2c12" stroke="#f5a623" stroke-width="2"/>
+  <text x="62" y="332" font-size="18" font-weight="800" fill="#f5a623">EventBus</text>
+  <text x="62" y="352" font-size="12.5" fill="#e7c98a">static Publish&lt;T&gt; / Subscribe&lt;T&gt; — the ONLY channel between unrelated systems (Dictionary&lt;Type, Delegate&gt;)</text>
+  <text x="720" y="332" class="sub" font-size="11.5">events: GameStateChanged · MapGenerated · PlayerSpawned/Died · EnemyDestroyed · BlockDestroyed ·</text>
+  <text x="720" y="350" class="sub" font-size="11.5">WeaponFired · ProjectileHit · MissionPhaseChanged · ItemRetrieved · WaveStarted · MissionComplete · …</text>
+
+  <!-- pub/sub arrows orchestration <-> bus -->
+  <line x1="385" y1="250" x2="385" y2="300" stroke="#f5a623" stroke-width="1.6" marker-start="url(#arrowBoth)" marker-end="url(#arrowBoth)"/>
+  <line x1="965" y1="250" x2="965" y2="300" stroke="#f5a623" stroke-width="1.6" marker-start="url(#arrowBoth)" marker-end="url(#arrowBoth)"/>
+  <!-- pub/sub arrows bus <-> systems -->
+  <line x1="170" y1="366" x2="170" y2="416" stroke="#f5a623" stroke-width="1.6" marker-start="url(#arrowBoth)" marker-end="url(#arrowBoth)"/>
+  <line x1="465" y1="366" x2="465" y2="416" stroke="#f5a623" stroke-width="1.6" marker-start="url(#arrowBoth)" marker-end="url(#arrowBoth)"/>
+  <line x1="760" y1="366" x2="760" y2="416" stroke="#f5a623" stroke-width="1.6" marker-start="url(#arrowBoth)" marker-end="url(#arrowBoth)"/>
+  <line x1="1055" y1="366" x2="1055" y2="416" stroke="#f5a623" stroke-width="1.6" marker-start="url(#arrowBoth)" marker-end="url(#arrowBoth)"/>
+
+  <!-- ===== Gameplay systems row ===== -->
+  <g>
+    <rect class="grp" x="40" y="416" width="265" height="190" fill="#13301d" stroke="#3f9d5a"/>
+    <text class="title" x="58" y="442" fill="#79d39a">World</text>
+    <text class="item" x="58" y="466">WorldManager — tilemaps + per-cell data</text>
+    <text class="sub"  x="58" y="484">GetTerrainAt · IsPassable · DamageBlock</text>
+    <text class="item" x="58" y="506">MapGenerator (deterministic from seed)</text>
+    <text class="sub"  x="58" y="524">terrain → analyse → place pipeline:</text>
+    <text class="sub"  x="58" y="540">BiomeSelector → cellular-automata terrain</text>
+    <text class="sub"  x="58" y="556">→ TacticalAnalyzer → StrategicPlacer</text>
+    <text class="item" x="58" y="578">CompositeCollider2D walls · ChunkManager</text>
+    <text class="sub"  x="58" y="596">outputs MapData (spawn/objective/base/…)</text>
+  </g>
+
+  <g>
+    <rect class="grp" x="320" y="416" width="265" height="190" fill="#142544" stroke="#3a78c2"/>
+    <text class="title" x="338" y="442" fill="#85b4ec">Entities</text>
+    <text class="item" x="338" y="466">PlayerTank  (IDamageable, INetworkEntity)</text>
+    <text class="item" x="338" y="488">EnemyTank + EnemyAIController (FSM)</text>
+    <text class="sub"  x="338" y="506">Patrol · Detect · Engage · Search</text>
+    <text class="item" x="338" y="528">TurretStructure  (proximity defense)</text>
+    <text class="item" x="338" y="550">HealthSystem  (reusable)</text>
+    <text class="item" x="338" y="572">stats: TankStats / EnemyTankStats</text>
+    <text class="sub"  x="338" y="592">shared HealthSystem/TurretController/Weapon</text>
+  </g>
+
+  <g>
+    <rect class="grp" x="600" y="416" width="265" height="190" fill="#0f3030" stroke="#2e9e9e"/>
+    <text class="title" x="618" y="442" fill="#6fd4d4">Movement</text>
+    <text class="item" x="618" y="466">TankHullController (Rigidbody2D)</text>
+    <text class="sub"  x="618" y="484">terrain-scaled · traction · water-slide</text>
+    <text class="item" x="618" y="506">TurretController — aim seam → FireMount</text>
+    <text class="item" x="618" y="528">TerrainEffector (ITerrainEffectable)</text>
+    <text class="item" x="618" y="550">EnemyHullDriver — AI steering (TODO A*)</text>
+    <text class="item" x="618" y="572">TankInputReader (New Input System)</text>
+    <text class="item" x="618" y="592">CameraRig — follow + bounds clamp</text>
+  </g>
+
+  <g>
+    <rect class="grp" x="880" y="416" width="320" height="190" fill="#341712" stroke="#c2503a"/>
+    <text class="title" x="898" y="442" fill="#e89380">Combat</text>
+    <text class="item" x="898" y="466">WeaponController — cooldown/spread/recoil</text>
+    <text class="sub"  x="898" y="484">shared by player · enemies · turrets</text>
+    <text class="item" x="898" y="506">Projectile — POOLED (ObjectPool&lt;T&gt;)</text>
+    <text class="sub"  x="898" y="524">entities → IDamageable · walls → DamageBlock</text>
+    <text class="item" x="898" y="546">Faction / FactionMember (friend-foe)</text>
+    <text class="item" x="898" y="568">TargetingService + TargetingHelper (LoS)</text>
+    <text class="sub"  x="898" y="588">all damage routes through IDamageable.TakeDamage</text>
+  </g>
+
+  <!-- direct-call note between gameplay systems -->
+  <text x="40" y="634" class="sub">Within a subsystem, components reference each other directly; ACROSS unrelated subsystems they talk only via EventBus or stable query seams (GetTerrainAt / IsPassable / DamageBlock / FireMount).</text>
+
+  <!-- ===== Data band ===== -->
+  <rect class="grp" x="40" y="652" width="1160" height="96" fill="#332b12" stroke="#b59a3a"/>
+  <text class="band" x="60" y="678" fill="#e3c878">Data — ScriptableObjects (data-driven; no code changes to add content)</text>
+  <text class="item" x="60" y="704">BlockDefinition / Terrain / Breakable · BlockRegistry · BiomeDefinition · MapGenerationConfig · DifficultyProfile</text>
+  <text class="item" x="60" y="726">TankStats / EnemyTankStats · WeaponDefinition · ProjectileDefinition · LevelDefinition + LevelSequence · MissionDefinition · WaveSchedule</text>
+
+  <!-- ===== Foundation band ===== -->
+  <rect class="grp" x="40" y="766" width="1160" height="110" fill="#1b2330" stroke="#4a5568"/>
+  <text class="band" x="60" y="792" fill="#aeb8c6">Foundation</text>
+  <text class="item" x="60" y="818"><tspan fill="#9aa4b2" font-weight="700">Core: </tspan>GameManager (GameState FSM) · SaveSystem (JSON) · AudioManager · SceneLoader</text>
+  <text class="item" x="60" y="840"><tspan fill="#9aa4b2" font-weight="700">Utilities: </tspan>Singleton&lt;T&gt; · ObjectPool&lt;T&gt; · ExtensionMethods</text>
+  <text class="item" x="640" y="818"><tspan fill="#9aa4b2" font-weight="700">Interfaces: </tspan>IDamageable · IInteractable · IObjective · ITerrainEffectable</text>
+  <text class="item" x="640" y="840"><tspan fill="#9aa4b2" font-weight="700">Multiplayer stub: </tspan>INetworkEntity (present on all entities; not yet implemented)</text>
+
+  <!-- legend -->
+  <line x1="980" y1="678" x2="1010" y2="678" stroke="#f5a623" stroke-width="1.6" marker-start="url(#arrowBoth)" marker-end="url(#arrowBoth)"/>
+  <text x="1018" y="682" class="sub">EventBus pub/sub</text>
+</svg>
