@@ -54,6 +54,10 @@ namespace TankSandbox.World
         public int minObstacleClusterSize = 3;
         [Tooltip("Water regions smaller than this are removed — no single-tile puddles.")]
         public int minWaterClusterSize = 5;
+        [Tooltip("Water cells within this many cells of the nearest shore are SHALLOW; deeper cells are " +
+                 "DEEP. Small puddles (no cell far enough from shore) end up all-shallow/passable; large " +
+                 "bodies get deep cores with natural shallow margins. A biome may override (>0).")]
+        public int shallowMarginCells = 2;
 
         [Header("Tactical Analysis Radii (cells)")]
         public int defensibilityRadius = 4;

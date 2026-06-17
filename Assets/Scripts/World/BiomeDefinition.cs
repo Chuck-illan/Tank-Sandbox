@@ -36,9 +36,12 @@ namespace TankSandbox.World
         public float waterAmount = 0.2f;
         [Tooltip("Deep water block (impassable to ground). Painted in the interior of each water body.")]
         public BlockDefinition waterBlock;
-        [Tooltip("Shallow water block (passable, slowed) for the ring around each body. Null = all-deep " +
+        [Tooltip("Shallow water block (passable, slowed) for the margin around each body. Null = all-deep " +
                  "(back-compatible v0.6 behaviour).")]
         public BlockDefinition shallowWaterBlock;
+        [Tooltip("Per-biome override for MapGenerationConfig.shallowMarginCells (distance-to-shore depth " +
+                 "threshold). 0 = use the config value.")]
+        public int shallowMarginOverride = 0;
 
         [Header("Obstacles")]
         [Tooltip("Solid/breakable blocks scattered (chosen uniformly). Repeat an entry to weight it.")]

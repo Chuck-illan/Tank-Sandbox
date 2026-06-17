@@ -306,6 +306,14 @@ namespace TankSandbox.World
         private void ApplyWaterAndObstacles(int w, int h, BiomeDefinition biome,
             bool[,] waterMap, bool[,] obstacleMap, System.Random rng)
         {
+            // Depth-by-distance-to-shore (zero RNG): build the shore-distance field over the finished
+            // water mask, then shallow/deep falls out by threshold. Skipped when the biome has no shallow
+            // block (all-deep fallback). Small puddles end up entirely shallow (no cell is far enough from
+            // shore); large bodies get deep cores with shallow margins that scale with the body's size.
+            int margin = biome.shallowMarginOverride > 0 ? biome.shallowMarginOverride : _config.shallowMarginCells;
+            int[,] shoreDist = biome.shallowWaterBlock != null
+                ? ComputeShoreDistance(waterMap, obstacleMap, w, h) : null;
+
             for (int y = 1; y < h - 1; y++)
                 for (int x = 1; x < w - 1; x++)
                 {
@@ -321,35 +329,51 @@ namespace TankSandbox.World
                     }
                     else if (waterMap[x, y] && biome.waterBlock != null)
                     {
-                        _terrain[x, y] = ClassifyWaterBlock(x, y, w, h, waterMap, obstacleMap, biome);
+                        _terrain[x, y] = ClassifyWaterBlock(x, y, biome, shoreDist, margin);
                     }
                 }
         }
 
         /// <summary>
-        /// Re-types an already-water cell into shallow (ring) vs deep (interior) as a pure post-process on
-        /// the finished masks — water cells touching any non-water 4-neighbour (incl. the map edge or an
-        /// obstacle-overridden cell) become shallow, the rest deep. Consumes ZERO RNG, so every existing
-        /// seed keeps an identical land + obstacle layout; only the water cells' tier changes. Falls back
-        /// to all-deep when the biome has no shallow block (v0.6 behaviour).
+        /// Multi-source BFS distance transform: every painted-water cell's 4-connected distance to the
+        /// nearest non-water cell (land / obstacle / border = sources at distance 0). Pure function of the
+        /// finished masks — consumes ZERO RNG, so it is reproducible from the seed.
         /// </summary>
-        private static BlockDefinition ClassifyWaterBlock(int x, int y, int w, int h,
-            bool[,] waterMap, bool[,] obstacleMap, BiomeDefinition biome)
+        private static int[,] ComputeShoreDistance(bool[,] waterMap, bool[,] obstacleMap, int w, int h)
         {
-            if (biome.shallowWaterBlock == null) return biome.waterBlock;
+            var dist = new int[w, h];
+            var queue = new Queue<Vector2Int>();
+            for (int y = 0; y < h; y++)
+                for (int x = 0; x < w; x++)
+                {
+                    if (IsPaintedWater(x, y, w, h, waterMap, obstacleMap)) dist[x, y] = -1; // unfilled water
+                    else { dist[x, y] = 0; queue.Enqueue(new Vector2Int(x, y)); } // shore source
+                }
 
-            if (!IsWaterMaskCell(x + 1, y, w, h, waterMap, obstacleMap) ||
-                !IsWaterMaskCell(x - 1, y, w, h, waterMap, obstacleMap) ||
-                !IsWaterMaskCell(x, y + 1, w, h, waterMap, obstacleMap) ||
-                !IsWaterMaskCell(x, y - 1, w, h, waterMap, obstacleMap))
-                return biome.shallowWaterBlock; // ring
-
-            return biome.waterBlock; // deep interior
+            Vector2Int[] dirs = { Vector2Int.up, Vector2Int.down, Vector2Int.left, Vector2Int.right };
+            while (queue.Count > 0)
+            {
+                var c = queue.Dequeue();
+                foreach (var d in dirs)
+                {
+                    int nx = c.x + d.x, ny = c.y + d.y;
+                    if (nx < 0 || ny < 0 || nx >= w || ny >= h) continue;
+                    if (dist[nx, ny] == -1) { dist[nx, ny] = dist[c.x, c.y] + 1; queue.Enqueue(new Vector2Int(nx, ny)); }
+                }
+            }
+            return dist;
         }
 
-        /// <summary>True if the cell ends up as painted water (interior, in the water mask, not overridden by an obstacle).</summary>
-        private static bool IsWaterMaskCell(int x, int y, int w, int h, bool[,] waterMap, bool[,] obstacleMap)
+        /// <summary>True if the cell ends up painted as water (interior, in the water mask, not overridden by an obstacle).</summary>
+        private static bool IsPaintedWater(int x, int y, int w, int h, bool[,] waterMap, bool[,] obstacleMap)
             => x >= 1 && y >= 1 && x < w - 1 && y < h - 1 && waterMap[x, y] && !obstacleMap[x, y];
+
+        /// <summary>Shallow within <paramref name="margin"/> cells of shore, deep beyond; all-deep when no shallow block.</summary>
+        private static BlockDefinition ClassifyWaterBlock(int x, int y, BiomeDefinition biome, int[,] shoreDist, int margin)
+        {
+            if (biome.shallowWaterBlock == null || shoreDist == null) return biome.waterBlock;
+            return shoreDist[x, y] <= margin ? biome.shallowWaterBlock : biome.waterBlock;
+        }
 
         private void RecomputePassable(int w, int h)
         {
