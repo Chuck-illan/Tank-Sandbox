@@ -17,3 +17,7 @@ MonoBehaviour:
   category: 0
   tile: {fileID: 11400000, guid: 4de41af55e679e44cadbffdeb159962f, type: 2}
   isPassable: 0
+  blockHeight: 0.8
+  visualProfile:
+    topTint: {r: 1, g: 1, b: 1, a: 1}
+    sideTint: {r: 0.5, g: 0.5, b: 0.55, a: 1}

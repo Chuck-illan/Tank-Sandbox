@@ -29,5 +29,13 @@ namespace TankSandbox.World
         [Header("Physics")]
         [Tooltip("True for walkable terrain; false for solid/breakable obstacles.")]
         public bool isPassable = false;
+
+        [Header("2.5D (rendering only — Stage 8)")]
+        [Tooltip("Visual extrusion height in cells. 0 = flat (default, renders unchanged). >0 raises the " +
+                 "block (top face + side face + shadow). Purely cosmetic — the simulation ignores it; " +
+                 "collision footprint stays 1 cell regardless.")]
+        public float blockHeight = 0f;
+        [Tooltip("2.5D tints/shadow + the generated elevation tile. Read only by the DepthRenderer.")]
+        public BlockVisualProfile visualProfile = new BlockVisualProfile();
     }
 }

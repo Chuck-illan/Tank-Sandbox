@@ -17,6 +17,10 @@ MonoBehaviour:
   category: 2
   tile: {fileID: 11400000, guid: c76b37304e7614944a9acce091396e5c, type: 2}
   isPassable: 1
+  blockHeight: 0
+  visualProfile:
+    topTint: {r: 1, g: 1, b: 1, a: 1}
+    sideTint: {r: 0.55, g: 0.55, b: 0.6, a: 1}
   effect:
     speedMultiplier: 0.5
     accelerationMultiplier: 1

@@ -17,6 +17,10 @@ MonoBehaviour:
   category: 1
   tile: {fileID: 11400000, guid: 5cb9bf40befa5444585ae6cd9bf23c36, type: 2}
   isPassable: 0
+  blockHeight: 0.55
+  visualProfile:
+    topTint: {r: 1, g: 1, b: 1, a: 1}
+    sideTint: {r: 0.5, g: 0.5, b: 0.55, a: 1}
   maxHealth: 100
   replacementOnDestroy: {fileID: 11400000, guid: f8a36846a65296042af95c1b538a3f88, type: 2}
   destroyVFXPrefab: {fileID: 0}
