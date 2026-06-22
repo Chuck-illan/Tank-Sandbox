@@ -129,12 +129,15 @@ behaviour equals today's.**
 ### 2.5 `BlockDefinition` 2.5D fields (additive)
 
 ```csharp
-[Header("Depth (2.5D rendering)")]
-public float blockHeight = 0f;          // 0 = flat ground; >0 raises the rendered top face
-public VehicleVisualProfile /* or */ BlockVisualProfile visualProfile;  // side-face sprite, shadow strength
+[Header("2.5D (rendering only — Stage 8)")]
+public float blockHeight = 0f;                 // 0 = flat (default); >0 = raised → casts a ground shadow
+public BlockVisualProfile visualProfile = new BlockVisualProfile();  // reserved cosmetic tints
 ```
-Rendering reads these; the simulation ignores them. Existing assets default to flat and render
-unchanged until authored otherwise.
+Rendering reads these; the simulation ignores them entirely (passability/collision/generation never read
+`blockHeight`, `visualProfile`, or tile colour). Existing assets default to flat and render unchanged.
+**As built in Stage 8 (see §9):** the final look keeps walls flat with vehicles always on top; `blockHeight`
+is just the gate for "this block casts a south drop-shadow", and `BlockVisualProfile` is reserved cosmetic
+tints (its own `[Serializable]`, not the vehicle one).
 
 ### 2.6 Track-mark decals (Stage 9)
 
@@ -351,3 +354,45 @@ A corrective revision (lands before Stage 8). Three design changes; **supersedes
 - **Hull `Configure(stats, caps)` keeps its signature** but no longer stores caps (water behaviour moved
   to `DrowningHazard`); the param is retained so the Stage 6 call site is untouched. `PlayerVehicleConfigurator`
   now also calls `DrowningHazard.Configure(capabilities)`.
+
+---
+
+## 9. As-built decisions — Stage 8 2.5D depth (`v0.8-depth`)
+
+**Rendering only.** No `Physics2D`, colliders, rigidbodies, movement, passability, or generation changed;
+every collider footprint stays 1 cell and the obstacle `CompositeCollider2D` is untouched.
+
+- **Schema (§2.5):** `BlockDefinition.blockHeight` (float, default 0) + `BlockVisualProfile`
+  (`topTint`, `sideTint`, `shadowStrength`, generated `TileBase elevationTile`). Its own `[Serializable]`,
+  not the vehicle profile. Defaults render identically to v0.7.1.
+- **"Grounded blocks" — vehicles always on top, depth from shadows (final approach after 3 iterations).**
+  Walls render as their **flat** tiles (unchanged); vehicles (`SortingGroup` order 10) always layer above
+  them (camera sort stays **Default**, plain order) — so there is **no Y-occlusion and nothing clips**.
+  Depth comes from soft **drop-shadows**: the `DepthRenderer` pools a shadow sprite south of each wall
+  mass's **exposed south edge** (cells with `blockHeight > 0` and no raised block to the south), sorted
+  above the ground (order 2) and below vehicles; plus the per-entity ellipse shadows. `blockHeight` is now
+  only a *gate* for "casts a shadow" — no geometry is extruded.
+- **Why (the three iterations):** (1) per-cell **south-extruded tiles** → stacked-cube stepping; a
+  neighbour-aware plateau pass helped but (2) any **down** overhang occludes the *front* (wrong) side and
+  can't occlude behind, so (3) **up-extruded feet-sorted sprites** were tried — correct in theory but in a
+  dense top-down wall mass the tall overlapping sprites read as confusing clipping either way. Conclusion:
+  per-tile 3D occlusion is the wrong tool here. The grounded-blocks look (vehicles always on top + shadows)
+  is readable, glitch-free, and is the agreed **option 2**. Baked wall overhang-shadows (the earlier "dark
+  glitch") are gone; the only wall shadow is the ground decal below vehicles.
+- **Y-occlusion:** camera `transparencySortMode = CustomAxis (0,1,0)`. Terrain renderer dropped to
+  sortingOrder −10 (always behind). Entities get a `SortingGroup` (order 0) so each vehicle sorts as **one
+  unit** by Y against the elevation tiles while preserving its internal order (turret above hull). Projectiles
+  keep their high fixed order (render above — "sort sensibly"); not modified (pooled/code-built).
+- **Water depth by contrast (no per-cell framing).** An early attempt at a per-cell inner-shadow ring made
+  water bodies look like a grid of framed squares, so it was dropped: water keeps Stage 7's clean solid
+  tiles (deep dark, shallow light) and the recessed read comes from the **dark deep core surrounded by the
+  lighter shallow margin** (distance-to-shore from Stage 7.1). The tool resets the water blocks to those
+  solid tiles (also undoing the framed `*_Depth` tiles from the first run).
+- **Entity shadows:** a soft elliptical drop-shadow child (semi-transparent, slight −Y) on the
+  vehicle/turret/item prefabs, sorted below the hull within the `SortingGroup`. A tiny `EntityShadow`
+  hides it when depth is off.
+- **Revert path:** `DepthRenderer.SetElevationEnabled(false)` (and the *Stage 8 → Revert to Flat* menu)
+  restores the exact flat look — hides the Elevation layer, re-enables the obstacle renderer, resets the
+  camera sort to Default, restores solid water tiles, and (via `DepthRenderer.DepthEnabled`) hides entity
+  shadows. Block heights/profiles are kept so re-running Setup restores the look. Idempotent: re-running
+  refreshes tile sub-assets in place (no accumulation) and re-uses existing components.

@@ -87,6 +87,7 @@ Because Unity assigns asset/scene/prefab **GUIDs on import**, the example conten
 5. **Tools → Tank Sandbox → GameFlow → Setup Stage 5 (Mission Loop + UI)** — campaign/mission/wave assets, item/zone prefabs, GameFlowSystems, and the UI canvas.
 6. **Tools → Tank Sandbox → Vehicles → Setup Stage 6 (Vehicles + Selection)** — vehicle stats/weapons/sprites, the three `VehicleDefinition`s + `VehicleCatalog`, the player-prefab configurator, and the in-briefing vehicle picker.
 7. **Tools → Tank Sandbox → World → Setup Stage 7.1 (Water Fix)** — deep (dark) + shallow (light) `SurfaceTier` tiers, the water-dominant **Lakelands** biome, distance-to-shore depth, and the `DrowningHazard` on the vehicle prefabs.
+8. **Tools → Tank Sandbox → World → Setup Stage 8 (2.5D)** — raised walls, recessed/shimmer water, entity shadows, and Y-sort depth (rendering only; *Stage 8 - Revert to Flat* undoes the look).
 
 Then open **`Assets/Scenes/Gameplay.unity`** and press **Play** → Main Menu → Start → pick a vehicle in the briefing.
 
@@ -121,6 +122,7 @@ The systems were built to be picked up later. Common extension points:
 | `v0.6-vehicles` | Vehicle system: per-vehicle capabilities + additive passability seam, selectable Tank / Wheeled ATGM / APC, in-briefing vehicle picker (water capability plumbed but inert until Stage 7) |
 | `v0.7-water` | Shallow / deep water tiers (`SurfaceTier`): deep water blocks ground vehicles (slide along edge), shallow wades slowed, APC crosses both; deterministic zero-RNG shallow-ring split in the generator |
 | `v0.7.1-water-fix` | Water revision: distance-to-shore depth (deep cores + scaling shallow margins, passable puddles on land), water-dominant **Lakelands** biome, and deep water as a **drown hazard** (drive in, sink, destroyed after a grace window) instead of an invisible wall — APC still crosses, AI still routes around |
+| `v0.8-depth` | 2.5D height rendering (rendering-only): raised walls with side faces + shadows via a collider-less Elevation tilemap, recessed deep / shimmer shallow water, entity drop-shadows, Y-axis transparency sort for occlusion — simulation byte-identical to v0.7.1; revertible to flat |
 
 ---
 
