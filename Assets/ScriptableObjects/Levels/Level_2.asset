@@ -14,7 +14,7 @@ MonoBehaviour:
   m_EditorClassIdentifier: Assembly-CSharp::TankSandbox.GameFlow.LevelDefinition
   levelId: level_2
   displayName: Canyon Run
-  useRandomSeed: 0
+  useRandomSeed: 1
   seed: 22222
   difficulty: 0.5
   forcedBiome: {fileID: 0}
